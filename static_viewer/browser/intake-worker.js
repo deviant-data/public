@@ -37,7 +37,7 @@ function readSize(bytes, offset) {
     value |= (byte & 127) << bits;
     if (!(byte & 128)) return [value, offset];
   }
-  throw new Error('Invalid IPFS CAR frame length.');
+  throw new Error('Invalid CAR frame length.');
 }
 
 function base32(bytes) {
@@ -85,7 +85,7 @@ export async function restore(buffer) {
     throw new Error('Choose a StreamLearn feed CAR within the workspace size limit.');
   const bytes = new Uint8Array(buffer);
   const [headSize, headStart] = readSize(bytes, 0);
-  if (headSize !== header(new Uint8Array(36)).length) throw new Error('Unsupported IPFS CAR header.');
+  if (headSize !== header(new Uint8Array(36)).length) throw new Error('Unsupported CAR header.');
   const [blockSize, blockStart] = readSize(bytes, headStart + headSize);
   if (blockSize <= 36 || blockStart + blockSize !== bytes.length)
     throw new Error('The CAR must contain one complete feed block.');
@@ -93,7 +93,7 @@ export async function restore(buffer) {
   const data = bytes.subarray(blockStart + 36);
   if (data.length > MAX_BLOCK || !same(cid, await cidBytes(data)) ||
       !same(bytes.subarray(headStart, headStart + headSize), header(cid)))
-    throw new Error('The feed bytes do not match their IPFS CID.');
+    throw new Error('The feed bytes do not match their content ID.');
   const payload = JSON.parse(decoder.decode(data));
   verifyPayload(payload);
   return {...payload, cid: base32(cid), car: buffer};
