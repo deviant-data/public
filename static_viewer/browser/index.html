@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self' https://api.crossref.org; base-uri 'none'; form-action 'none'">
+  <title>Browser workspace · StreamLearn</title>
+  <link rel="stylesheet" href="./workspace.css">
+  <script type="module" src="./workspace.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">StreamLearn</a>
+    <a class="published" href="../">Open published viewer <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Browser workspace</h1>
+      <p>Collect source records, verify a CAR file, and mine relationships in this tab.</p>
+      <p class="snapshot" id="snapshot-status">Checking the published snapshot…</p>
+    </div>
+
+    <div class="work-grid">
+      <section class="panel" aria-labelledby="intake-title">
+        <div class="panel-title">
+          <h2 id="intake-title">Source intake</h2>
+          <p>Collect recent Crossref records or import a CAR file.</p>
+        </div>
+        <form id="collect-form">
+          <label class="field" for="collect-limit">Record limit
+            <input id="collect-limit" name="limit" type="number" min="1" max="180" value="120" required>
+          </label>
+          <div class="actions">
+            <button id="collect" class="primary" type="submit">Collect records</button>
+            <button id="import" type="button">Import CAR</button>
+            <input id="car-file" type="file" accept=".car,application/vnd.ipld.car" hidden>
+          </div>
+        </form>
+        <p class="status" id="intake-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="mine-title">
+        <div class="panel-title">
+          <h2 id="mine-title">Pattern mining</h2>
+          <p>Compare labels that occur within the same time window.</p>
+        </div>
+        <form id="mine-form">
+          <div class="settings">
+            <label class="field" for="bucket-seconds">Time window
+              <select id="bucket-seconds" name="bucketSeconds">
+                <option value="300">5 minutes</option>
+                <option value="900">15 minutes</option>
+                <option value="3600" selected>1 hour</option>
+                <option value="86400">1 day</option>
+              </select>
+            </label>
+            <label class="field" for="min-support">Min. support count
+              <input id="min-support" name="minSupportCount" type="number" min="1" max="512" value="1" required>
+            </label>
+            <label class="field" for="min-confidence">Min. confidence
+              <input id="min-confidence" name="minConfidence" type="number" min="0" max="1" step="0.01" value="0.40" required>
+            </label>
+            <label class="field" for="min-lift">Min. lift
+              <input id="min-lift" name="minLift" type="number" min="0" max="1000" step="0.01" value="1" required>
+            </label>
+          </div>
+          <button id="mine" class="primary" type="submit" disabled>Mine rules</button>
+        </form>
+        <p class="status" id="mine-status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <section class="panel session" aria-labelledby="session-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="session-title">Session</h2>
+          <p>Data stays in this tab. Export the CAR to keep a copy.</p>
+        </div>
+        <div class="actions">
+          <button id="export" type="button" disabled>Export CAR</button>
+          <button id="clear" type="button" disabled>Clear workspace</button>
+        </div>
+      </div>
+      <dl class="session-info" id="session-info" hidden>
+        <div><dt>Records</dt><dd id="record-count"></dd></div>
+        <div><dt>Source time range</dt><dd id="time-range"></dd></div>
+        <div><dt>IPFS CID</dt><dd><code id="seal-cid"></code></dd></div>
+      </dl>
+      <p class="status" id="session-status" role="status" aria-live="polite">No records loaded.</p>
+    </section>
+
+    <section class="panel results" id="rules-panel" aria-labelledby="rules-title" hidden>
+      <div class="section-heading">
+        <div><h2 id="rules-title">Rules</h2><p id="rules-summary"></p></div>
+        <div class="pagination" id="rules-pagination">
+          <button type="button" data-previous>Previous</button>
+          <span data-range aria-live="polite"></span>
+          <button type="button" data-next>Next</button>
+        </div>
+      </div>
+      <dl class="rule-shapes" id="rule-shapes" aria-label="Rule shapes" hidden></dl>
+      <div class="table-scroll">
+        <table aria-label="Mined rules">
+          <thead><tr><th scope="col">Antecedent</th><th scope="col">Consequent</th><th scope="col">Support count</th><th scope="col">Confidence</th><th scope="col">Lift</th></tr></thead>
+          <tbody id="rules-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel results" id="records-panel" aria-labelledby="records-title" hidden>
+      <div class="section-heading">
+        <h2 id="records-title">Source records</h2>
+        <div class="pagination" id="records-pagination">
+          <button type="button" data-previous>Previous</button>
+          <span data-range aria-live="polite"></span>
+          <button type="button" data-next>Next</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table aria-label="Source records">
+          <thead><tr><th scope="col">Record</th><th scope="col">Source time</th><th scope="col">Labels</th></tr></thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+    </section>
+    <noscript><p>This workspace requires JavaScript to verify CAR files and run mining.</p></noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>StreamLearn</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #0a0e14;
+      color: #e8eef5;
+      font: 16px/1.5 system-ui,sans-serif;
+      --muted: #a8b5c4;
+      --accent: #70e4d7;
+      --panel: #101722;
+      --border: #2b3949;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { border-bottom: 1px solid var(--border); padding: 14px max(20px, calc((100% - 880px) / 2)); }
+    header strong { font-size: .95rem; color: var(--accent); }
+    main { max-width: 920px; margin: 0 auto; padding: 52px 20px 64px; }
+    h1,h2,p { margin: 0; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.12; letter-spacing: -.04em; }
+    h2 { font-size: 1.12rem; }
+    p { margin-top: 10px; color: var(--muted); }
+    section { margin-top: 28px; }
+    dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 12px 0 0; }
+    dl > div { padding: 15px 16px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel); }
+    dt { color: var(--muted); font-size: .87rem; }
+    dd { margin: 4px 0 0; font-size: 1.65rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .workspace { border-top: 1px solid var(--border); padding-top: 24px; }
+    .button { display: inline-block; margin-top: 16px; padding: 9px 13px; border-radius: 5px; color: #0a2222; background: var(--accent); font-weight: 700; text-decoration: none; }
+    .button:hover { background: #a5f4ec; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    @media (max-width: 440px) {
+      main { padding-top: 36px; }
+      dl { grid-template-columns: minmax(0,1fr); }
+      dl > div { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+      dd { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header><strong>StreamLearn</strong></header>
+  <main>
+    <h1>Learning overview</h1>
+    <p>This release has no published learning epochs yet.</p>
+    <section aria-labelledby="published-title">
+      <h2 id="published-title">Published learning</h2>
+      <dl>
+        <div><dt>Source records</dt><dd>0</dd></div>
+        <div><dt>Rules</dt><dd>0</dd></div>
+        <div><dt>Learning epochs</dt><dd>0</dd></div>
+      </dl>
+    </section>
+    <section class="workspace" aria-labelledby="workspace-title">
+      <h2 id="workspace-title">Browser workspace</h2>
+      <p>Collect recent Crossref records and mine rules in a temporary session. Export a CAR file to keep your data.</p>
+      <a class="button" href="./browser/">Open browser workspace</a>
+    </section>
+  </main>
+</body>
+</html>
