@@ -102,19 +102,22 @@
     return decodeURIComponent(parsed.pathname.slice(context.base.pathname.length));
   }
   async function render(path, context = active) {
+    if (path === 'pages/ipfs.html') throw Error('retired page');
     const token = ++sequence, pageURL = new URL(path, context.base);
     const doc = new DOMParser().parseFromString(decoder.decode(await context.member(path)), 'text/html');
     doc.querySelectorAll('base').forEach(node => node.remove());
-    if (context.head.retention === latestOnly) {
+    const latest = context.head.retention === latestOnly, epochPath = new URL('epochs/', root).pathname;
+    if (latest) {
       doc.querySelectorAll('[data-public-epoch-picker], [data-epoch-select]').forEach(node => node.remove());
-      const epochPath = new URL('epochs/', root).pathname;
-      for (const anchor of doc.querySelectorAll('a[href]')) {
-        try {
-          const target = new URL(anchor.getAttribute('href'), pageURL);
-          if (target.origin === root.origin && target.pathname.startsWith(epochPath) &&
-              !target.pathname.startsWith(context.base.pathname)) anchor.remove();
-        } catch (_) { anchor.remove(); }
-      }
+    }
+    for (const anchor of doc.querySelectorAll('a[href]')) {
+      try {
+        const target = new URL(anchor.getAttribute('href'), pageURL);
+        if (target.origin !== root.origin || !target.pathname.startsWith(epochPath)) continue;
+        const member = target.pathname.startsWith(context.base.pathname) ?
+          decodeURIComponent(target.pathname.slice(context.base.pathname.length)) : null;
+        if (member === 'pages/ipfs.html' || (latest && !Object.hasOwn(context.manifest.files, member))) anchor.remove();
+      } catch (_) { anchor.remove(); }
     }
     for (const script of doc.querySelectorAll('script[src]')) {
       const asset = localPath(new URL(script.getAttribute('src'), pageURL), context);
