@@ -238,6 +238,13 @@
     if (!countOK(included) || !countOK(eligible) || included > eligible) throw Error('invalid evidence coverage');
     return included + ' of ' + eligible + ' ' + name + ' included';
   }
+  async function provenanceIdentities(entry, value, compact) {
+    if (!Array.isArray(value?.refs) || value.refs.length > evidencePageSize || value.page_id !== entry.page_id ||
+        (compact && value.refs.length !== entry.member_count)) throw Error('provenance mismatch');
+    const identities = value.refs.map(r => ({source_object_id:r.source_object_id, source_revision_id:r.source_revision_id}));
+    if (await hash(new TextEncoder().encode(JSON.stringify(identities))) !== entry.page_id) throw Error('provenance mismatch');
+    return identities;
+  }
   async function provenance(index) {
     if (!countOK(index)) throw Error('invalid provenance page');
     const token = ++sequence, context = active;
@@ -254,10 +261,7 @@
     }
     const value = compact ? await shardRecord(context, 'provenance', entry) :
       await evidenceJSON(context, 'provenance/' + entry.path);
-    const identities = value.refs.map(r => ({source_object_id:r.source_object_id, source_revision_id:r.source_revision_id}));
-    if (value.refs.length > evidencePageSize || value.page_id !== entry.page_id ||
-        (compact && value.refs.length !== entry.member_count) ||
-        await hash(new TextEncoder().encode(JSON.stringify(identities))) !== entry.page_id) throw Error('provenance mismatch');
+    await provenanceIdentities(entry, value, compact);
     const rows = value.refs.map(r => '<tr>' + ['source_name','external_id','source_revision_id','source_ts'].map(k => '<td>' + esc(r[k]) + '</td>').join('') + '</tr>').join('');
     if(token !== sequence) return;
     evidenceFrame('Source evidence', '<p>' + esc(coverage) + '.</p>' + pager(index,listing.pages.length,i=>'index.html?page='+i) + '<table><tr><th>Source</th><th>External identifier</th><th>Revision</th><th>Evidence time</th></tr>' + rows + '</table>', 'provenance/index.html');
@@ -321,6 +325,31 @@
     if (total !== listing.total_members) throw Error('invalid membership cardinality');
     return refs;
   }
+  async function resolveProvenancePositions(context, positions) {
+    if (!Array.isArray(positions) || positions.length > evidencePageSize) throw Error('invalid window positions');
+    const directory = await evidenceJSON(context, 'provenance/index.json');
+    if (!isCompact(context, directory) || !Array.isArray(directory.pages)) throw Error('missing window provenance');
+    const requests = new Map(), refs = [];
+    positions.forEach((position, originalIndex) => {
+      if (!countOK(position)) throw Error('invalid window position');
+      const entry = directory.pages[Math.floor(position / evidencePageSize)], offset = position % evidencePageSize;
+      if (!entry || !/^provenance\/shard-[0-9]+\.json$/.test(entry.shard) ||
+          !countOK(entry.slot) || !countOK(entry.member_count) || offset >= entry.member_count) throw Error('missing window source');
+      if (!requests.has(entry.shard)) requests.set(entry.shard, new Map());
+      const pages = requests.get(entry.shard);
+      if (!pages.has(entry)) pages.set(entry, []);
+      pages.get(entry).push([originalIndex, offset]);
+    });
+    for (const [relative, pages] of requests) {
+      const shard = await evidenceJSON(context, relative);
+      if (!Array.isArray(shard)) throw Error('invalid provenance shard');
+      for (const [entry, reads] of pages) {
+        const identities = await provenanceIdentities(entry, shard[entry.slot], true);
+        for (const [originalIndex, offset] of reads) refs[originalIndex] = identities[offset];
+      }
+    }
+    return refs;
+  }
   async function windowEvidence(path,index) {
     if (!countOK(index)) throw Error('invalid window page');
     const token = ++sequence, context = active, revision = path.split('/')[1];
@@ -343,7 +372,8 @@
         await evidenceJSON(context, path.replace('index.json', entry.path));
       if (value.window_revision_id !== revision || ((compact || Object.hasOwn(value, 'offset')) && value.offset !== offset) ||
           (Object.hasOwn(value, 'total_members') && value.total_members !== listing.total_members)) throw Error('window mismatch');
-      refs = value.refs;
+      refs = compact && Object.hasOwn(value, 'provenance_positions') ?
+        await resolveProvenancePositions(context, value.provenance_positions) : value.refs;
     }
     const remaining = listing.total_members - offset;
     const exactPage = ranks || compact;
