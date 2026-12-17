@@ -8,6 +8,8 @@
   const root = new URL('.', location.href), decoder = new TextDecoder(), contexts = new Map();
   const storageKey = 'streamlearn-last-verified:' + root.href;
   const latestOnly = 'latest-only', cacheBytes = 32 * 1024 * 1024;
+  const compactEvidence = 'sealed-evidence-shards/v1', evidencePageSize = 256;
+  const idOK = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
   let active = null, sequence = 0, navigating = 0, historical = false, refreshing;
   let statusMessage, statusAction, remembered;
   status.setAttribute?.('role', 'status');
@@ -66,7 +68,9 @@
       if (cache.has(path)) return cache.get(path);
       const bytes = persisted?.has(path) ? await verified(persisted.get(path), manifest.files[path]) :
         await checked(new URL(path, base), manifest.files[path]);
-      if (head.retention !== latestOnly || required.has(path)) cache.set(path, bytes);
+      if (required.has(path) || (head.retention !== latestOnly && !/^(?:claims|provenance|windows|members)\//.test(path))) {
+        cache.set(path, bytes);
+      }
       return bytes;
     }
     const required = new Set(manifest.required_files || Object.keys(manifest.files));
@@ -206,42 +210,150 @@
   const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   function evidenceFrame(title, body, path) {
     active.pageURL = new URL(path, active.base);
-    frame.srcdoc = '<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'"><style>body{font:16px system-ui;background:#10151c;color:#e6edf3;padding:1rem}td,th{padding:.5rem;text-align:left;overflow-wrap:anywhere}a{color:#72d5ff}a:focus{outline:2px solid #72d5ff}nav a{margin-right:1rem}</style><h1>' + esc(title) + '</h1><p>Exact sealed epoch ' + esc(active.head.epoch_id.slice(0,12)) + '</p><nav><a href="' + esc(new URL('pages/rules.html',active.base)) + '">Observed relationships</a><a href="' + esc(new URL('pages/sequences.html',active.base)) + '">Later outcomes</a></nav>' + body + '<script>document.addEventListener("click",e=>{const a=e.target.closest("a");if(a){e.preventDefault();parent.postMessage({streamlearnNavigate:a.getAttribute("href")},"*")}})<\/script>';
+    frame.srcdoc = '<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'"><style>body{font:16px system-ui;background:#10151c;color:#e6edf3;padding:1rem}td,th{padding:.5rem;text-align:left;overflow-wrap:anywhere}a{color:#72d5ff}a:focus{outline:2px solid #72d5ff}nav a{margin-right:1rem}</style><h1>' + esc(title) + '</h1><p>Exact sealed epoch ' + esc(active.head.epoch_id.slice(0,12)) + '</p><nav><a href="' + esc(new URL('pages/rules.html',active.base)) + '">Observed relationships</a><a href="' + esc(new URL('pages/sequences.html',active.base)) + '">Later outcomes</a></nav>' + body + '<footer>© Deviant Data 2026</footer><script>document.addEventListener("click",e=>{const a=e.target.closest("a");if(a){e.preventDefault();parent.postMessage({streamlearnNavigate:a.getAttribute("href")},"*")}})<\/script>';
   }
   function pager(index, length, href) {
     return '<p>Page ' + (index+1) + ' of ' + length + '</p><nav>' + (index ? '<a href="' + esc(href(index-1)) + '">Previous evidence page</a>' : '') + (index+1<length ? '<a href="' + esc(href(index+1)) + '">Next evidence page</a>' : '') + '</nav>';
   }
+  async function evidenceJSON(context, path) {
+    return JSON.parse(decoder.decode(await context.member(path)));
+  }
+  async function shardRecord(context, kind, entry) {
+    if (!entry || !new RegExp('^' + kind + '/shard-[0-9]+\\.json$').test(entry.shard) ||
+        !Number.isSafeInteger(entry.slot) || entry.slot < 0) throw Error('invalid evidence location');
+    const shard = await evidenceJSON(context, entry.shard);
+    if (!Array.isArray(shard) || !shard[entry.slot]) throw Error('missing evidence record');
+    return shard[entry.slot];
+  }
+  function isCompact(context, listing) {
+    const compact = context.manifest.evidence?.encoding === compactEvidence;
+    if ((listing.encoding === compactEvidence) !== compact || (compact &&
+        (listing.epoch_id !== context.head.epoch_id || context.manifest.evidence.epoch_id !== context.head.epoch_id))) {
+      throw Error('evidence epoch mismatch');
+    }
+    return compact;
+  }
+  function countOK(count) { return Number.isSafeInteger(count) && count >= 0; }
+  function coverageCount(included, eligible, name) {
+    if (!countOK(included) || !countOK(eligible) || included > eligible) throw Error('invalid evidence coverage');
+    return included + ' of ' + eligible + ' ' + name + ' included';
+  }
   async function provenance(index) {
-    const token = ++sequence;
-    const listing = JSON.parse(decoder.decode(await active.member('provenance/index.json')));
-    const entry = listing.pages[index]; if (!entry) throw Error('missing provenance page');
-    const value = JSON.parse(decoder.decode(await active.member('provenance/' + entry.path)));
+    if (!countOK(index)) throw Error('invalid provenance page');
+    const token = ++sequence, context = active;
+    const listing = await evidenceJSON(context, 'provenance/index.json');
+    const compact = isCompact(context, listing);
+    const coverage = compact ? coverageCount(listing.included_revisions, listing.total_revisions, 'exact source revisions') :
+      listing.total_revisions + ' exact source revisions';
+    const entry = listing.pages[index];
+    if (!entry) {
+      if (compact && index === 0 && listing.pages.length === 0 && token === sequence) {
+        evidenceFrame('Source evidence', '<p>' + coverage + '.</p>', 'provenance/index.html'); return;
+      }
+      throw Error('missing provenance page');
+    }
+    const value = compact ? await shardRecord(context, 'provenance', entry) :
+      await evidenceJSON(context, 'provenance/' + entry.path);
     const identities = value.refs.map(r => ({source_object_id:r.source_object_id, source_revision_id:r.source_revision_id}));
-    if (value.refs.length > 256 || value.page_id !== entry.page_id || await hash(new TextEncoder().encode(JSON.stringify(identities))) !== entry.page_id) throw Error('provenance mismatch');
+    if (value.refs.length > evidencePageSize || value.page_id !== entry.page_id ||
+        (compact && value.refs.length !== entry.member_count) ||
+        await hash(new TextEncoder().encode(JSON.stringify(identities))) !== entry.page_id) throw Error('provenance mismatch');
     const rows = value.refs.map(r => '<tr>' + ['source_name','external_id','source_revision_id','source_ts'].map(k => '<td>' + esc(r[k]) + '</td>').join('') + '</tr>').join('');
     if(token !== sequence) return;
-    evidenceFrame('Source evidence', '<p>' + listing.total_revisions + ' exact source revisions</p>' + pager(index,listing.pages.length,i=>'index.html?page='+i) + '<table><tr><th>Source</th><th>External identifier</th><th>Revision</th><th>Evidence time</th></tr>' + rows + '</table>', 'provenance/index.html');
+    evidenceFrame('Source evidence', '<p>' + esc(coverage) + '.</p>' + pager(index,listing.pages.length,i=>'index.html?page='+i) + '<table><tr><th>Source</th><th>External identifier</th><th>Revision</th><th>Evidence time</th></tr>' + rows + '</table>', 'provenance/index.html');
+  }
+  async function claimLookup(context, directory, claim) {
+    const pages = [];
+    for (const range of directory.lookup) {
+      if (!idOK(range.first_claim) || !idOK(range.last_claim) || range.first_claim > range.last_claim ||
+          !/^claims\/lookup-[0-9]+\.json$/.test(range.path)) throw Error('invalid claim lookup');
+      if (range.first_claim <= claim && claim <= range.last_claim) {
+        const records = await evidenceJSON(context, range.path);
+        if (!Array.isArray(records) || records[0]?.claim_id !== range.first_claim ||
+            records[records.length - 1]?.claim_id !== range.last_claim) throw Error('claim lookup mismatch');
+        for (const record of records) if (record.claim_id === claim) pages.push(record);
+      }
+    }
+    if (pages.some((page, index) => page.page_index !== index)) throw Error('claim page index mismatch');
+    return pages;
   }
   async function claims(claim, index) {
-    if(!/^[a-f0-9]{64}$/.test(claim || '') || !Number.isInteger(index) || index<0) throw Error('invalid claim');
-    const token = ++sequence, listing = JSON.parse(decoder.decode(await active.member('claims/index.json')));
-    const pages = listing.pages.filter(p=>p.claim_id===claim), entry=pages[index];
-    if(!entry) throw Error('missing claim page');
-    const value=JSON.parse(decoder.decode(await active.member('claims/'+entry.page_id+'.json')));
-    if(value.claim_id!==claim || value.page_id!==entry.page_id || value.rows.length>256) throw Error('claim mismatch');
+    if (!idOK(claim) || !countOK(index)) throw Error('invalid claim');
+    const token = ++sequence, context = active;
+    const listing = await evidenceJSON(context, 'claims/index.json');
+    const compact = isCompact(context, listing);
+    const coverage = compact ? '<p>' + coverageCount(listing.coverage.claims.included,
+      listing.coverage.claims.eligible, 'eligible claims') + ' in this publication.</p>' : '';
+    const pages = compact ? await claimLookup(context, listing, claim) : listing.pages.filter(p=>p.claim_id===claim);
+    const entry = pages[index];
+    if (!entry) {
+      if (compact && index === 0 && token === sequence) {
+        evidenceFrame('Claim evidence', '<p>This claim’s proof is outside the public export coverage.</p>' + coverage, 'claims/index.json');
+        return;
+      }
+      throw Error('missing claim page');
+    }
+    const value = compact ? await shardRecord(context, 'claims', entry) : await evidenceJSON(context, 'claims/' + entry.page_id + '.json');
+    if (value.claim_id !== claim || value.page_id !== entry.page_id ||
+        ((compact || Object.hasOwn(value, 'page_index')) && value.page_index !== index) ||
+        !Array.isArray(value.rows) || value.rows.length > evidencePageSize ||
+        value.rows.some(row => ((compact || Object.hasOwn(row, 'claim_id')) && row.claim_id !== claim) ||
+          (row.window_revision_id && !idOK(row.window_revision_id)))) throw Error('claim mismatch');
     const rows=value.rows.map(r=>'<tr><td>' + (r.window_revision_id ? '<a href="../windows/'+esc(r.window_revision_id)+'/index.json">'+esc(r.window_revision_id.slice(0,12))+'…</a>' : esc(r.source_revision_id)) + '</td><td>'+esc(r.antecedent ?? 'source witness')+'</td><td>'+esc(r.support ?? '')+'</td></tr>').join('');
     if(token!==sequence)return;
-    evidenceFrame('Claim evidence', '<p>Claim '+esc(claim)+'</p><p>Each immutable window links to exact source revision membership. Eligible and supported are recorded outcomes, not causal conclusions.</p>'+pager(index,pages.length,i=>'index.json?claim='+claim+'&page='+i)+'<table><tr><th>Window revision / source witness</th><th>Eligible</th><th>Supported</th></tr>'+rows+'</table>', 'claims/index.json');
+    evidenceFrame('Claim evidence', '<p>Claim '+esc(claim)+'</p>'+coverage+'<p>Each immutable window links to exact source revision membership. Eligible and supported are recorded outcomes, not causal conclusions.</p>'+pager(index,pages.length,i=>'index.json?claim='+claim+'&page='+i)+'<table><tr><th>Window revision / source witness</th><th>Eligible</th><th>Supported</th></tr>'+rows+'</table>', 'claims/index.json');
+  }
+  async function rankWindow(context, listing, offset) {
+    if (!idOK(listing.catalog_id) || !Array.isArray(listing.ranges)) throw Error('invalid rank catalog');
+    const relative = 'members/' + listing.catalog_id + '.json';
+    if (listing.catalog !== '../../' + relative || context.manifest.files[relative] !== listing.catalog_id) throw Error('window catalog mismatch');
+    const catalog = await evidenceJSON(context, relative);
+    if (catalog.version !== 1 || catalog.epoch_id !== context.head.epoch_id || !Array.isArray(catalog.refs)) throw Error('invalid rank catalog');
+    const refs = [];
+    let total = 0, last = 0;
+    for (const [start, count] of listing.ranges) {
+      if (!countOK(start) || !countOK(count) || count === 0 || start < last || start + count > catalog.refs.length) throw Error('invalid membership range');
+      const left = Math.max(0, offset - total), right = Math.min(count, offset + evidencePageSize - total);
+      if (left < right) refs.push(...catalog.refs.slice(start + left, start + right));
+      last = start + count;
+      total += count;
+    }
+    if (total !== listing.total_members) throw Error('invalid membership cardinality');
+    return refs;
   }
   async function windowEvidence(path,index) {
-    if(!Number.isInteger(index)||index<0)throw Error('invalid window page');
-    const token=++sequence,listing=JSON.parse(decoder.decode(await active.member(path))),entry=listing.pages[index];
-    if(!entry)throw Error('missing window membership');
-    const value=JSON.parse(decoder.decode(await active.member(path.replace('index.json',entry.path))));
-    if(value.window_revision_id!==listing.window_revision_id||value.refs.length>256)throw Error('window mismatch');
-    const rows=value.refs.map(r=>'<tr><td>'+esc(r.source_object_id)+'</td><td>'+esc(r.source_revision_id)+'</td></tr>').join('');
+    if (!countOK(index)) throw Error('invalid window page');
+    const token = ++sequence, context = active, revision = path.split('/')[1];
+    const compact = context.manifest.evidence?.encoding === compactEvidence;
+    const all = await evidenceJSON(context, compact ? 'windows/index.json' : path);
+    if (((compact || Object.hasOwn(all, 'epoch_id')) && all.epoch_id !== context.head.epoch_id) ||
+        (compact && !isCompact(context, all))) throw Error('window epoch mismatch');
+    const listing = compact ? all.windows[revision] : all;
+    if (!listing || !countOK(listing.total_members) || (!compact && listing.window_revision_id !== revision)) throw Error('missing window');
+    const ranks = listing.encoding === 'source-rank-ranges/v1';
+    const pageCount = ranks ? Math.max(1, Math.ceil(listing.total_members / evidencePageSize)) : listing.pages.length;
+    if (!pageCount || index >= pageCount) throw Error('missing window membership');
+    const entry = listing.pages?.[index];
+    const offset = ranks || compact ? index * evidencePageSize : entry.offset;
+    let refs;
+    if (ranks) refs = await rankWindow(context, listing, offset);
+    else {
+      if (!compact && (!countOK(offset) || entry.path !== offset + '.json')) throw Error('invalid window page path');
+      const value = compact ? await shardRecord(context, 'windows', entry) :
+        await evidenceJSON(context, path.replace('index.json', entry.path));
+      if (value.window_revision_id !== revision || ((compact || Object.hasOwn(value, 'offset')) && value.offset !== offset) ||
+          (Object.hasOwn(value, 'total_members') && value.total_members !== listing.total_members)) throw Error('window mismatch');
+      refs = value.refs;
+    }
+    const remaining = listing.total_members - offset;
+    const exactPage = ranks || compact;
+    const validRef = exactPage ? idOK : value => typeof value === 'string' && value.length > 0;
+    if (!Array.isArray(refs) || refs.length > evidencePageSize || remaining < 0 || refs.length > remaining ||
+        (exactPage && refs.length !== Math.min(remaining, evidencePageSize)) ||
+        refs.some(ref => !validRef(ref.source_object_id) || !validRef(ref.source_revision_id))) throw Error('window membership mismatch');
+    const rows=refs.map(r=>'<tr><td>'+esc(r.source_object_id)+'</td><td>'+esc(r.source_revision_id)+'</td></tr>').join('');
     if(token!==sequence)return;
-    evidenceFrame('Historical window membership','<p>'+listing.total_members+' exact source revisions. Raw source payloads remain private.</p>'+pager(index,listing.pages.length,i=>'index.json?page='+i)+'<table><tr><th>Source object</th><th>Source revision</th></tr>'+rows+'</table>',path);
+    evidenceFrame('Historical window membership','<p>'+listing.total_members+' exact source revisions. Raw source payloads remain private.</p>'+pager(index,pageCount,i=>'index.json?page='+i)+'<table><tr><th>Source object</th><th>Source revision</th></tr>'+rows+'</table>',path);
   }
   async function remember(context) {
     if (remembered === context) return;
@@ -265,7 +377,15 @@
   }
   function displayed() {
     const when = Number.isFinite(active.published) ? ' · ' + new Date(active.published).toISOString().replace(/\.\d{3}Z$/, 'Z') : '';
-    return 'Verified epoch ' + active.head.epoch_id.slice(0, 12) + when + '.';
+    const proof = active.manifest.evidence?.coverage;
+    const limited = [];
+    for (const [count, name] of [[proof?.claims, 'claims'], [proof?.provenance_revisions, 'source revisions']]) {
+      if (countOK(count?.included) && countOK(count?.eligible) && count.included < count.eligible) {
+        limited.push(coverageCount(count.included, count.eligible, name));
+      }
+    }
+    return 'Verified epoch ' + active.head.epoch_id.slice(0, 12) + when + '.' +
+      (limited.length ? ' Public evidence · ' + limited.join(' · ') + '.' : '');
   }
   function showStatus(message, label, action) {
     if (message === statusMessage && label === statusAction) return;
