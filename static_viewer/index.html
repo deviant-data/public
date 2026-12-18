@@ -1,68 +1,496 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>StreamLearn</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      background: #0a0e14;
-      color: #e8eef5;
-      font: 16px/1.5 system-ui,sans-serif;
-      --muted: #a8b5c4;
-      --accent: #70e4d7;
-      --panel: #101722;
-      --border: #2b3949;
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>StreamLearn — verified learning epoch</title>
+<style>body{margin:0;font:16px system-ui;background:#10151c;color:#e6edf3}p,footer{padding:1rem}iframe{border:0;width:100%;height:94vh}</style>
+<nav style="padding:.7rem 1rem"><a style="color:#8bdbcc" href="./browser/">Open browser workspace</a></nav><p id="status">Checking complete learning epoch…</p><iframe title="StreamLearn learning epoch" sandbox="allow-scripts" hidden></iframe><footer>© Deviant Data 2026</footer><script>
+/* Verified bytes are the rendered bytes. No second page/asset network read. */
+(async function () {
+  const frame = document.querySelector('iframe'), status = document.getElementById('status');
+  const root = new URL('.', location.href), decoder = new TextDecoder(), contexts = new Map();
+  const storageKey = 'streamlearn-last-verified:' + root.href;
+  const latestOnly = 'latest-only', cacheBytes = 32 * 1024 * 1024;
+  const compactEvidence = 'sealed-evidence-shards/v1', evidencePageSize = 256;
+  const idOK = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  let active = null, sequence = 0, navigating = 0, historical = false, refreshing;
+  let statusMessage, statusAction, remembered;
+  status.setAttribute?.('role', 'status');
+  async function hash(bytes) {
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
+      .map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function request(url, read) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = controller && window.setTimeout?.(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(url, {cache: 'no-store', ...(controller ? {signal: controller.signal} : {})});
+      if (!response.ok) throw Error('unavailable');
+      return await read(response);
+    } finally { if (timeout) window.clearTimeout?.(timeout); }
+  }
+  async function verified(bytes, expected) {
+    if (!/^[a-f0-9]{64}$/.test(expected || '')) throw Error('missing digest');
+    if (!(bytes instanceof ArrayBuffer) || await hash(bytes) !== expected) throw Error('integrity');
+    return bytes;
+  }
+  async function checked(url, expected) {
+    return verified(await request(url, response => response.arrayBuffer()), expected);
+  }
+  function snapshotTransaction(mode, action) {
+    if (!window.indexedDB) return Promise.resolve(null);
+    return new Promise(resolve => {
+      const open = window.indexedDB.open('streamlearn-verified-pages-v1', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('snapshots');
+      open.onerror = open.onblocked = () => resolve(null);
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          const transaction = db.transaction('snapshots', mode);
+          const request = action(transaction.objectStore('snapshots'));
+          const done = value => { db.close(); resolve(value); };
+          transaction.oncomplete = () => done(request.result ?? null);
+          transaction.onabort = () => done(null);
+        } catch (_) { db.close(); resolve(null); }
+      };
+    });
+  }
+  function pathOK(path) { return typeof path === 'string' && !path.startsWith('/') && !path.includes('..') && !path.includes('\\'); }
+  async function load(head, saved) {
+    if (!head || !/^epochs\/[a-f0-9]{64}$/.test(head.path) || head.path !== 'epochs/' + head.epoch_id) throw Error('invalid head');
+    const key = head.epoch_id + ':' + head.manifest_sha256 + ':' + (head.retention || '');
+    if (contexts.has(key)) return contexts.get(key);
+    const base = new URL(head.path + '/', root), cache = new Map();
+    const bundle = saved ? await verified(saved.bundle, head.manifest_sha256) :
+      await checked(new URL('bundle.json', base), head.manifest_sha256);
+    const persisted = saved ? new Map(saved.members) : null;
+    const manifest = JSON.parse(decoder.decode(bundle));
+    if (!manifest.complete || manifest.epoch_id !== head.epoch_id) throw Error('incomplete');
+    async function member(path) {
+      if (!pathOK(path) || !Object.hasOwn(manifest.files, path)) throw Error('unlisted member');
+      if (cache.has(path)) return cache.get(path);
+      const bytes = persisted?.has(path) ? await verified(persisted.get(path), manifest.files[path]) :
+        await checked(new URL(path, base), manifest.files[path]);
+      if (required.has(path) || (head.retention !== latestOnly && !/^(?:claims|provenance|windows|members)\//.test(path))) {
+        cache.set(path, bytes);
+      }
+      return bytes;
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; }
-    header { border-bottom: 1px solid var(--border); padding: 14px max(20px, calc((100% - 880px) / 2)); }
-    header strong { font-size: .95rem; color: var(--accent); }
-    main { max-width: 920px; margin: 0 auto; padding: 52px 20px 64px; }
-    h1,h2,p { margin: 0; }
-    h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.12; letter-spacing: -.04em; }
-    h2 { font-size: 1.12rem; }
-    p { margin-top: 10px; color: var(--muted); }
-    section { margin-top: 28px; }
-    dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 12px 0 0; }
-    dl > div { padding: 15px 16px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel); }
-    dt { color: var(--muted); font-size: .87rem; }
-    dd { margin: 4px 0 0; font-size: 1.65rem; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .workspace { border-top: 1px solid var(--border); padding-top: 24px; }
-    .button { display: inline-block; margin-top: 16px; padding: 9px 13px; border-radius: 5px; color: #0a2222; background: var(--accent); font-weight: 700; text-decoration: none; }
-    .button:hover { background: #a5f4ec; }
-    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-    @media (max-width: 440px) {
-      main { padding-top: 36px; }
-      dl { grid-template-columns: minmax(0,1fr); }
-      dl > div { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
-      dd { margin: 0; }
+    const required = new Set(manifest.required_files || Object.keys(manifest.files));
+    for (const path of ['pages/overview.html', 'state/latest.json', 'static/sl.js']) required.add(path);
+    try {
+      const paths = [...required];
+      if (saved && paths.some(path => !persisted.has(path))) throw Error('cached epoch is incomplete');
+      await Promise.all(Array.from({length: Math.min(paths.length, 6)}, async (_, start) => {
+        for (let i = start; i < paths.length; i += 6) await member(paths[i]);
+      }));
+      const {generatedAt} = JSON.parse(decoder.decode(await member('state/latest.json')));
+      const published = Date.parse(generatedAt);
+      const snapshot = {head, bundle, members: [...cache], published};
+      const context = {head, base, manifest, member, published, snapshot};
+      contexts.set(key, context);
+      if (contexts.size > 4) contexts.delete(contexts.keys().next().value);
+      return context;
+    } catch (error) { error.previous = manifest.previous || head.previous; throw error; }
+  }
+  async function select(head) {
+    const seen = new Set();
+    for (let attempts = 0; head && attempts < 64; attempts++) {
+      if (seen.has(head.epoch_id)) throw Error('cyclic fallback');
+      seen.add(head.epoch_id);
+      try { return await load(head); }
+      catch (error) { head = error.previous || head.previous; }
     }
-  </style>
-</head>
-<body>
-  <header><strong>StreamLearn</strong></header>
-  <main>
-    <h1>Learning overview</h1>
-    <p>This release has no published learning epochs yet.</p>
-    <section aria-labelledby="published-title">
-      <h2 id="published-title">Published learning</h2>
-      <dl>
-        <div><dt>Source records</dt><dd>0</dd></div>
-        <div><dt>Rules</dt><dd>0</dd></div>
-        <div><dt>Learning epochs</dt><dd>0</dd></div>
-      </dl>
-    </section>
-    <section class="workspace" aria-labelledby="workspace-title">
-      <h2 id="workspace-title">Browser workspace</h2>
-      <p>Collect recent Crossref records and mine rules in a temporary session. Export a CAR file to keep your data.</p>
-      <a class="button" href="./browser/">Open browser workspace</a>
-    </section>
-  </main>
-  <footer style="padding: 16px max(20px, calc((100% - 880px) / 2)); color: #a8b5c4">© Deviant Data 2026</footer>
-</body>
-</html>
+    throw Error('no complete epoch in bounded fallback search');
+  }
+  function localPath(url, context) {
+    const parsed = new URL(url, context.base);
+    if (parsed.origin !== context.base.origin || !parsed.pathname.startsWith(context.base.pathname)) throw Error('outside epoch');
+    return decodeURIComponent(parsed.pathname.slice(context.base.pathname.length));
+  }
+  async function render(path, context = active) {
+    if (path === 'pages/ipfs.html') throw Error('retired page');
+    const token = ++sequence, pageURL = new URL(path, context.base);
+    const doc = new DOMParser().parseFromString(decoder.decode(await context.member(path)), 'text/html');
+    doc.querySelectorAll('base').forEach(node => node.remove());
+    const latest = context.head.retention === latestOnly, epochPath = new URL('epochs/', root).pathname;
+    if (latest) {
+      doc.querySelectorAll('[data-public-epoch-picker], [data-epoch-select]').forEach(node => node.remove());
+    }
+    for (const anchor of doc.querySelectorAll('a[href]')) {
+      try {
+        const target = new URL(anchor.getAttribute('href'), pageURL);
+        if (target.origin !== root.origin || !target.pathname.startsWith(epochPath)) continue;
+        const member = target.pathname.startsWith(context.base.pathname) ?
+          decodeURIComponent(target.pathname.slice(context.base.pathname.length)) : null;
+        if (member === 'pages/ipfs.html' || (latest && !Object.hasOwn(context.manifest.files, member))) anchor.remove();
+      } catch (_) { anchor.remove(); }
+    }
+    for (const script of doc.querySelectorAll('script[src]')) {
+      const asset = localPath(new URL(script.getAttribute('src'), pageURL), context);
+      script.removeAttribute('src'); script.removeAttribute('integrity');
+      script.textContent = decoder.decode(await context.member(asset)).replace(/<\/script/gi, '<\\/script');
+    }
+    for (const link of doc.querySelectorAll('link[rel=stylesheet]')) {
+      const style = doc.createElement('style');
+      style.textContent = decoder.decode(await context.member(localPath(new URL(link.getAttribute('href'), pageURL), context)));
+      link.replaceWith(style);
+    }
+    for (const image of doc.querySelectorAll('img[src]')) {
+      const asset = localPath(new URL(image.getAttribute('src'), pageURL), context);
+      const bytes = await context.member(asset), type = asset.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream';
+      let binary = ''; const octets = new Uint8Array(bytes);
+      for(let i=0;i<octets.length;i+=32768) binary += String.fromCharCode(...octets.subarray(i,i+32768));
+      image.setAttribute('src', 'data:' + type + ';base64,' + btoa(binary));
+      image.removeAttribute('srcset');
+    }
+    for (const node of doc.querySelectorAll('iframe,object,embed,link[rel=preload],link[rel=prefetch]')) node.remove();
+    const policy = doc.createElement('meta'); policy.httpEquiv = 'Content-Security-Policy';
+    policy.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+    doc.head.prepend(policy);
+    const bridge = doc.createElement('script');
+    bridge.textContent = "document.addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();parent.postMessage({streamlearnNavigate:a.getAttribute('href')},'*')}});document.addEventListener('submit',e=>e.preventDefault());";
+    doc.head.prepend(bridge);
+    if (token !== sequence) return false;
+    active = context; active.pageURL = pageURL;
+    frame.setAttribute('sandbox', 'allow-scripts'); frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+    frame.hidden = false;
+    return true;
+  }
+  window.addEventListener('message', async event => {
+    if (event.source !== frame.contentWindow || !active || typeof event.data?.streamlearnNavigate !== 'string') return;
+    navigating++;
+    sequence++;
+    try { await navigate(event.data.streamlearnNavigate); }
+    finally { navigating--; }
+  });
+  async function navigate(href) {
+    try {
+      const target = new URL(href, active.pageURL);
+      const path = localPath(target, active);
+      if (path.endsWith('.html') && path.startsWith('pages/')) { await render(path); return; }
+      if (path === 'claims/index.json') { await claims(target.searchParams.get('claim'), Number(target.searchParams.get('page') || 0)); return; }
+      if (/^windows\/[a-f0-9]{64}\/index\.json$/.test(path)) { await windowEvidence(path, Number(target.searchParams.get('page') || 0)); return; }
+      if (path === 'provenance/index.html') { await provenance(Number(target.searchParams.get('page') || 0)); return; }
+      if (path.endsWith('.json')) {
+        const token = sequence;
+        const value = decoder.decode(await active.member(path));
+        if (token !== sequence) return;
+        const escaped = value.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+        frame.srcdoc = '<!doctype html><meta charset=utf-8><pre>' + escaped + '</pre>'; return;
+      }
+      throw Error('unsupported member');
+    } catch (_) {
+      // Historical selection follows only the authenticated previous-head chain.
+      try {
+        const target = new URL(href, active.pageURL);
+        const prefix = root.pathname + 'epochs/';
+        const match = target.origin === root.origin && target.pathname.startsWith(prefix) &&
+          target.pathname.slice(prefix.length).match(/^([a-f0-9]{64})\/(pages\/[a-z0-9_-]+\.html)$/);
+        if (match && active.head.retention !== latestOnly) {
+          const token = sequence;
+          let cursor = active;
+          const seen = new Set([cursor.head.epoch_id]);
+          for (let attempts = 0; cursor.manifest.previous && attempts < 64; attempts++) {
+            const previous = cursor.manifest.previous;
+            if (seen.has(previous.epoch_id)) break;
+            seen.add(previous.epoch_id); cursor = await load(previous);
+            if (token !== sequence) return;
+            if (cursor.head.epoch_id === match[1]) {
+              if (await render(match[2], cursor)) {
+                historical = true;
+                showHistorical();
+              }
+              return;
+            }
+          }
+        }
+      } catch (_) {}
+      if (historical) showHistorical('Requested evidence could not be verified. ');
+      else showStatus('Requested evidence could not be verified. ' + displayed());
+    }
+  }
+  const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+  function evidenceFrame(title, body, path) {
+    active.pageURL = new URL(path, active.base);
+    frame.srcdoc = '<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'"><style>body{font:16px system-ui;background:#10151c;color:#e6edf3;padding:1rem}td,th{padding:.5rem;text-align:left;overflow-wrap:anywhere}a{color:#72d5ff}a:focus{outline:2px solid #72d5ff}nav a{margin-right:1rem}</style><h1>' + esc(title) + '</h1><p>Exact sealed epoch ' + esc(active.head.epoch_id.slice(0,12)) + '</p><nav><a href="' + esc(new URL('pages/rules.html',active.base)) + '">Observed relationships</a><a href="' + esc(new URL('pages/sequences.html',active.base)) + '">Later outcomes</a></nav>' + body + '<footer>© Deviant Data 2026</footer><script>document.addEventListener("click",e=>{const a=e.target.closest("a");if(a){e.preventDefault();parent.postMessage({streamlearnNavigate:a.getAttribute("href")},"*")}})<\/script>';
+  }
+  function pager(index, length, href) {
+    return '<p>Page ' + (index+1) + ' of ' + length + '</p><nav>' + (index ? '<a href="' + esc(href(index-1)) + '">Previous evidence page</a>' : '') + (index+1<length ? '<a href="' + esc(href(index+1)) + '">Next evidence page</a>' : '') + '</nav>';
+  }
+  async function evidenceJSON(context, path) {
+    return JSON.parse(decoder.decode(await context.member(path)));
+  }
+  async function shardRecord(context, kind, entry) {
+    if (!entry || !new RegExp('^' + kind + '/shard-[0-9]+\\.json$').test(entry.shard) ||
+        !Number.isSafeInteger(entry.slot) || entry.slot < 0) throw Error('invalid evidence location');
+    const shard = await evidenceJSON(context, entry.shard);
+    if (!Array.isArray(shard) || !shard[entry.slot]) throw Error('missing evidence record');
+    return shard[entry.slot];
+  }
+  function isCompact(context, listing) {
+    const compact = context.manifest.evidence?.encoding === compactEvidence;
+    if ((listing.encoding === compactEvidence) !== compact || (compact &&
+        (listing.epoch_id !== context.head.epoch_id || context.manifest.evidence.epoch_id !== context.head.epoch_id))) {
+      throw Error('evidence epoch mismatch');
+    }
+    return compact;
+  }
+  function countOK(count) { return Number.isSafeInteger(count) && count >= 0; }
+  function coverageCount(included, eligible, name) {
+    if (!countOK(included) || !countOK(eligible) || included > eligible) throw Error('invalid evidence coverage');
+    return included + ' of ' + eligible + ' ' + name + ' included';
+  }
+  async function provenanceIdentities(entry, value, compact) {
+    if (!Array.isArray(value?.refs) || value.refs.length > evidencePageSize || value.page_id !== entry.page_id ||
+        (compact && value.refs.length !== entry.member_count)) throw Error('provenance mismatch');
+    const identities = value.refs.map(r => ({source_object_id:r.source_object_id, source_revision_id:r.source_revision_id}));
+    if (await hash(new TextEncoder().encode(JSON.stringify(identities))) !== entry.page_id) throw Error('provenance mismatch');
+    return identities;
+  }
+  async function provenance(index) {
+    if (!countOK(index)) throw Error('invalid provenance page');
+    const token = ++sequence, context = active;
+    const listing = await evidenceJSON(context, 'provenance/index.json');
+    const compact = isCompact(context, listing);
+    const coverage = compact ? coverageCount(listing.included_revisions, listing.total_revisions, 'exact source revisions') :
+      listing.total_revisions + ' exact source revisions';
+    const entry = listing.pages[index];
+    if (!entry) {
+      if (compact && index === 0 && listing.pages.length === 0 && token === sequence) {
+        evidenceFrame('Source evidence', '<p>' + coverage + '.</p>', 'provenance/index.html'); return;
+      }
+      throw Error('missing provenance page');
+    }
+    const value = compact ? await shardRecord(context, 'provenance', entry) :
+      await evidenceJSON(context, 'provenance/' + entry.path);
+    await provenanceIdentities(entry, value, compact);
+    const rows = value.refs.map(r => '<tr>' + ['source_name','external_id','source_revision_id','source_ts'].map(k => '<td>' + esc(r[k]) + '</td>').join('') + '</tr>').join('');
+    if(token !== sequence) return;
+    evidenceFrame('Source evidence', '<p>' + esc(coverage) + '.</p>' + pager(index,listing.pages.length,i=>'index.html?page='+i) + '<table><tr><th>Source</th><th>External identifier</th><th>Revision</th><th>Evidence time</th></tr>' + rows + '</table>', 'provenance/index.html');
+  }
+  async function claimLookup(context, directory, claim) {
+    const pages = [];
+    for (const range of directory.lookup) {
+      if (!idOK(range.first_claim) || !idOK(range.last_claim) || range.first_claim > range.last_claim ||
+          !/^claims\/lookup-[0-9]+\.json$/.test(range.path)) throw Error('invalid claim lookup');
+      if (range.first_claim <= claim && claim <= range.last_claim) {
+        const records = await evidenceJSON(context, range.path);
+        if (!Array.isArray(records) || records[0]?.claim_id !== range.first_claim ||
+            records[records.length - 1]?.claim_id !== range.last_claim) throw Error('claim lookup mismatch');
+        for (const record of records) if (record.claim_id === claim) pages.push(record);
+      }
+    }
+    if (pages.some((page, index) => page.page_index !== index)) throw Error('claim page index mismatch');
+    return pages;
+  }
+  async function claims(claim, index) {
+    if (!idOK(claim) || !countOK(index)) throw Error('invalid claim');
+    const token = ++sequence, context = active;
+    const listing = await evidenceJSON(context, 'claims/index.json');
+    const compact = isCompact(context, listing);
+    const coverage = compact ? '<p>' + coverageCount(listing.coverage.claims.included,
+      listing.coverage.claims.eligible, 'eligible claims') + ' in this publication.</p>' : '';
+    const pages = compact ? await claimLookup(context, listing, claim) : listing.pages.filter(p=>p.claim_id===claim);
+    const entry = pages[index];
+    if (!entry) {
+      if (compact && index === 0 && token === sequence) {
+        evidenceFrame('Claim evidence', '<p>This claim’s proof is outside the public export coverage.</p>' + coverage, 'claims/index.json');
+        return;
+      }
+      throw Error('missing claim page');
+    }
+    const value = compact ? await shardRecord(context, 'claims', entry) : await evidenceJSON(context, 'claims/' + entry.page_id + '.json');
+    if (value.claim_id !== claim || value.page_id !== entry.page_id ||
+        ((compact || Object.hasOwn(value, 'page_index')) && value.page_index !== index) ||
+        !Array.isArray(value.rows) || value.rows.length > evidencePageSize ||
+        value.rows.some(row => ((compact || Object.hasOwn(row, 'claim_id')) && row.claim_id !== claim) ||
+          (row.window_revision_id && !idOK(row.window_revision_id)))) throw Error('claim mismatch');
+    const rows=value.rows.map(r=>'<tr><td>' + (r.window_revision_id ? '<a href="../windows/'+esc(r.window_revision_id)+'/index.json">'+esc(r.window_revision_id.slice(0,12))+'…</a>' : esc(r.source_revision_id)) + '</td><td>'+esc(r.antecedent ?? 'source witness')+'</td><td>'+esc(r.support ?? '')+'</td></tr>').join('');
+    if(token!==sequence)return;
+    evidenceFrame('Claim evidence', '<p>Claim '+esc(claim)+'</p>'+coverage+'<p>Each immutable window links to exact source revision membership. Eligible and supported are recorded outcomes, not causal conclusions.</p>'+pager(index,pages.length,i=>'index.json?claim='+claim+'&page='+i)+'<table><tr><th>Window revision / source witness</th><th>Eligible</th><th>Supported</th></tr>'+rows+'</table>', 'claims/index.json');
+  }
+  async function rankWindow(context, listing, offset) {
+    if (!idOK(listing.catalog_id) || !Array.isArray(listing.ranges)) throw Error('invalid rank catalog');
+    const relative = 'members/' + listing.catalog_id + '.json';
+    if (listing.catalog !== '../../' + relative || context.manifest.files[relative] !== listing.catalog_id) throw Error('window catalog mismatch');
+    const catalog = await evidenceJSON(context, relative);
+    if (catalog.version !== 1 || catalog.epoch_id !== context.head.epoch_id || !Array.isArray(catalog.refs)) throw Error('invalid rank catalog');
+    const refs = [];
+    let total = 0, last = 0;
+    for (const [start, count] of listing.ranges) {
+      if (!countOK(start) || !countOK(count) || count === 0 || start < last || start + count > catalog.refs.length) throw Error('invalid membership range');
+      const left = Math.max(0, offset - total), right = Math.min(count, offset + evidencePageSize - total);
+      if (left < right) refs.push(...catalog.refs.slice(start + left, start + right));
+      last = start + count;
+      total += count;
+    }
+    if (total !== listing.total_members) throw Error('invalid membership cardinality');
+    return refs;
+  }
+  async function resolveProvenancePositions(context, positions) {
+    if (!Array.isArray(positions) || positions.length > evidencePageSize) throw Error('invalid window positions');
+    const directory = await evidenceJSON(context, 'provenance/index.json');
+    if (!isCompact(context, directory) || !Array.isArray(directory.pages)) throw Error('missing window provenance');
+    const requests = new Map(), refs = [];
+    positions.forEach((position, originalIndex) => {
+      if (!countOK(position)) throw Error('invalid window position');
+      const entry = directory.pages[Math.floor(position / evidencePageSize)], offset = position % evidencePageSize;
+      if (!entry || !/^provenance\/shard-[0-9]+\.json$/.test(entry.shard) ||
+          !countOK(entry.slot) || !countOK(entry.member_count) || offset >= entry.member_count) throw Error('missing window source');
+      if (!requests.has(entry.shard)) requests.set(entry.shard, new Map());
+      const pages = requests.get(entry.shard);
+      if (!pages.has(entry)) pages.set(entry, []);
+      pages.get(entry).push([originalIndex, offset]);
+    });
+    for (const [relative, pages] of requests) {
+      const shard = await evidenceJSON(context, relative);
+      if (!Array.isArray(shard)) throw Error('invalid provenance shard');
+      for (const [entry, reads] of pages) {
+        const identities = await provenanceIdentities(entry, shard[entry.slot], true);
+        for (const [originalIndex, offset] of reads) refs[originalIndex] = identities[offset];
+      }
+    }
+    return refs;
+  }
+  async function windowEvidence(path,index) {
+    if (!countOK(index)) throw Error('invalid window page');
+    const token = ++sequence, context = active, revision = path.split('/')[1];
+    const compact = context.manifest.evidence?.encoding === compactEvidence;
+    const all = await evidenceJSON(context, compact ? 'windows/index.json' : path);
+    if (((compact || Object.hasOwn(all, 'epoch_id')) && all.epoch_id !== context.head.epoch_id) ||
+        (compact && !isCompact(context, all))) throw Error('window epoch mismatch');
+    const listing = compact ? all.windows[revision] : all;
+    if (!listing || !countOK(listing.total_members) || (!compact && listing.window_revision_id !== revision)) throw Error('missing window');
+    const ranks = listing.encoding === 'source-rank-ranges/v1';
+    const pageCount = ranks ? Math.max(1, Math.ceil(listing.total_members / evidencePageSize)) : listing.pages.length;
+    if (!pageCount || index >= pageCount) throw Error('missing window membership');
+    const entry = listing.pages?.[index];
+    const offset = ranks || compact ? index * evidencePageSize : entry.offset;
+    let refs;
+    if (ranks) refs = await rankWindow(context, listing, offset);
+    else {
+      if (!compact && (!countOK(offset) || entry.path !== offset + '.json')) throw Error('invalid window page path');
+      const value = compact ? await shardRecord(context, 'windows', entry) :
+        await evidenceJSON(context, path.replace('index.json', entry.path));
+      if (value.window_revision_id !== revision || ((compact || Object.hasOwn(value, 'offset')) && value.offset !== offset) ||
+          (Object.hasOwn(value, 'total_members') && value.total_members !== listing.total_members)) throw Error('window mismatch');
+      refs = compact && Object.hasOwn(value, 'provenance_positions') ?
+        await resolveProvenancePositions(context, value.provenance_positions) : value.refs;
+    }
+    const remaining = listing.total_members - offset;
+    const exactPage = ranks || compact;
+    const validRef = exactPage ? idOK : value => typeof value === 'string' && value.length > 0;
+    if (!Array.isArray(refs) || refs.length > evidencePageSize || remaining < 0 || refs.length > remaining ||
+        (exactPage && refs.length !== Math.min(remaining, evidencePageSize)) ||
+        refs.some(ref => !validRef(ref.source_object_id) || !validRef(ref.source_revision_id))) throw Error('window membership mismatch');
+    const rows=refs.map(r=>'<tr><td>'+esc(r.source_object_id)+'</td><td>'+esc(r.source_revision_id)+'</td></tr>').join('');
+    if(token!==sequence)return;
+    evidenceFrame('Historical window membership','<p>'+listing.total_members+' exact source revisions. Raw source payloads remain private.</p>'+pager(index,pageCount,i=>'index.json?page='+i)+'<table><tr><th>Source object</th><th>Source revision</th></tr>'+rows+'</table>',path);
+  }
+  async function remember(context) {
+    if (remembered === context) return;
+    remembered = context;
+    if (context.head.retention === latestOnly) {
+      const {snapshot} = context;
+      const size = snapshot.members.reduce((sum, [, bytes]) => sum + bytes.byteLength, snapshot.bundle.byteLength);
+      if (size <= cacheBytes) await snapshotTransaction('readwrite', store => {
+        const old = store.get(root.href);
+        old.onsuccess = () => {
+          if (!(old.result?.published > snapshot.published)) store.put(snapshot, root.href);
+        };
+        return old;
+      });
+      contexts.clear();
+      const head = context.head;
+      contexts.set(head.epoch_id + ':' + head.manifest_sha256 + ':' + latestOnly, context);
+      return;
+    }
+    try { localStorage.setItem(storageKey, JSON.stringify(context.head)); } catch (_) {}
+  }
+  function displayed() {
+    const when = Number.isFinite(active.published) ? ' · ' + new Date(active.published).toISOString().replace(/\.\d{3}Z$/, 'Z') : '';
+    const proof = active.manifest.evidence?.coverage;
+    const limited = [];
+    for (const [count, name] of [[proof?.claims, 'claims'], [proof?.provenance_revisions, 'source revisions']]) {
+      if (countOK(count?.included) && countOK(count?.eligible) && count.included < count.eligible) {
+        limited.push(coverageCount(count.included, count.eligible, name));
+      }
+    }
+    return 'Verified epoch ' + active.head.epoch_id.slice(0, 12) + when + '.' +
+      (limited.length ? ' Public evidence · ' + limited.join(' · ') + '.' : '');
+  }
+  function showStatus(message, label, action) {
+    if (message === statusMessage && label === statusAction) return;
+    statusMessage = message;
+    statusAction = label;
+    status.textContent = message + (label ? ' ' : '');
+    if (!label) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', action);
+    status.appendChild(button);
+  }
+  function showHistorical(prefix = '') {
+    showStatus(prefix + 'Viewing history. ' + displayed(), 'Follow latest epoch', () => {
+      historical = false;
+      return refresh();
+    });
+  }
+  function showUnavailable() {
+    showStatus(active ? 'The latest publication could not be verified. ' + displayed() :
+      'Waiting for a verified learning epoch.', 'Retry verification', refresh);
+  }
+  async function checkLatest() {
+    if (historical) return;
+    let head, context, latest = false;
+    try {
+      head = await request(new URL('head.json', root), response => response.json());
+      context = active || head?.retention === latestOnly ? await load(head) : await select(head);
+      latest = context.head.epoch_id === head.epoch_id && context.head.manifest_sha256 === head.manifest_sha256;
+    } catch (_) {
+      if (!active) {
+        try {
+          const saved = await snapshotTransaction('readonly', store => store.get(root.href));
+          if (saved?.head?.retention === latestOnly) context = await load(saved.head, saved);
+        } catch (_) { /* The stored bytes did not verify. */ }
+        if (!context && head?.retention !== latestOnly) {
+          try { context = await load(JSON.parse(localStorage.getItem(storageKey) || 'null')); }
+          catch (_) { /* There is no locally remembered epoch. */ }
+        }
+      }
+    }
+    if (historical || navigating) return;
+    if (!context || (active && (context.published < active.published ||
+      (context.head.epoch_id === active.head.epoch_id && context.head.manifest_sha256 !== active.head.manifest_sha256)))) {
+      showUnavailable();
+      return;
+    }
+    if (context !== active) {
+      const path = active?.pageURL && localPath(active.pageURL, active);
+      const selected = path?.startsWith('pages/') && Object.hasOwn(context.manifest.files, path) ? path : 'pages/overview.html';
+      if (!await render(selected, context)) return;
+    }
+    if (latest) {
+      showStatus(displayed());
+      if (context.head.retention !== latestOnly || active === context) await remember(context);
+    } else {
+      showUnavailable();
+    }
+  }
+  function refresh() {
+    if (!refreshing) refreshing = checkLatest().catch(() => {
+      if (!historical && !navigating) showUnavailable();
+    }).finally(() => { refreshing = null; });
+    return refreshing;
+  }
+  await refresh();
+  let timer, stopped = false;
+  function schedule() {
+    if (!stopped) timer = window.setTimeout?.(async () => {
+      if (!document.hidden) await refresh();
+      schedule();
+    }, 60000);
+  }
+  schedule();
+  window.addEventListener('pagehide', () => { stopped = true; window.clearTimeout?.(timer); }, {once: true});
+})();
+</script></html>
