@@ -1,0 +1,221 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>streamlearn · overview</title><style>
+:root{
+  --bg:#0a0e14; --bg-2:#0f141c; --bg-3:#161d28;
+  --ink:#e8ecf1; --ink-soft:#aab3bf; --ink-mute:#6b7684; --ink-low:#3a4554;
+  --cyan:#58e6d9; --amber:#f0a050; --rose:#e85a7a; --green:#5be084; --violet:#a78bff;
+  --grid:rgba(120,200,220,0.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;opacity:.5}
+header{position:sticky;top:0;z-index:10;background:rgba(10,14,20,.85);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--ink-low);
+  padding:10px 20px;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+header h1{margin:0;font-size:14px;letter-spacing:.05em;font-weight:700}
+header h1 a{color:var(--cyan);text-decoration:none;font-family:'JetBrains Mono',monospace}
+nav{display:flex;gap:14px;flex-wrap:wrap}
+nav a{color:var(--ink-soft);text-decoration:none;font-size:12px;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase}
+nav a:hover{color:var(--cyan)}
+main,.product-footer{max-width:1180px;margin:0 auto;position:relative;z-index:1}
+main{padding:24px 20px 80px}
+.product-footer{padding:0 20px 24px;color:var(--ink-soft);font-size:12px}
+main a{color:var(--cyan);text-underline-offset:3px;overflow-wrap:anywhere}
+main a:visited{color:var(--violet)}
+main a:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+h2{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:24px 0 12px}
+h3{font-size:16px;font-weight:600;margin:0 0 8px;color:var(--ink)}
+.card{background:var(--bg-2);border:1px solid var(--ink-low);
+  border-radius:4px;padding:18px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.overview-grid{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}
+.overview-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.overview-runs{grid-column:1/-1}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.module-card{text-decoration:none;color:inherit;display:block}
+.module-card p{margin:0;color:var(--ink-soft);font-size:13px}
+.monitor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.monitor-card h3{margin:0 0 6px}
+.monitor-card canvas{width:100%;height:230px;display:block;background:#050810;border:1px solid var(--ink-low);border-radius:3px}
+.monitor-card.wide{grid-column:1/-1}
+.storage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.storage-grid .wide{grid-column:1/-1}
+.ledger-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ledger-grid .wide{grid-column:1/-1}
+.paired-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:14px;align-items:start}
+.paired-grid .wide{grid-column:1/-1}
+.primary-panel,.secondary-panel{min-width:0}
+.metric-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.metric-row span{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);
+  border:1px solid var(--ink-low);background:var(--bg-3);border-radius:3px;padding:3px 7px}
+.counts-rail{position:sticky;top:74px}
+.delta{color:var(--green);font-size:11px}
+.source-summary{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.source-summary span{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);
+  border:1px solid var(--ink-low);background:var(--bg-2);border-radius:3px;padding:5px 8px}
+.viz-meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.viz-meta span{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);
+  border:1px solid var(--ink-low);background:var(--bg-2);border-radius:3px;padding:5px 8px}
+.copy-module{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 14px}
+.copy-section{border:1px solid var(--ink-low);background:rgba(15,20,28,.72);
+  border-radius:4px;padding:12px 14px;min-height:118px}
+.copy-section h3{margin:0 0 7px;color:var(--cyan);font:700 11px 'JetBrains Mono',monospace;
+  letter-spacing:.08em;text-transform:uppercase}
+.copy-section p{margin:0;color:var(--ink-soft);font-size:13px;line-height:1.45}
+.mini-chart{width:100%;height:92px;display:block;background:#050810;border:1px solid var(--ink-low);border-radius:3px;margin-top:10px}
+.horizon-bars{display:grid;gap:10px;margin-top:8px}
+.horizon-bar-label{display:flex;justify-content:space-between;gap:12px;color:var(--ink-soft);
+  font:11px 'JetBrains Mono',monospace;text-transform:uppercase}
+.horizon-bar-track{height:9px;background:var(--bg-3);border:1px solid var(--ink-low);border-radius:9px;overflow:hidden}
+.horizon-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+.slider-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.slider-line input[type=range]{accent-color:var(--cyan);min-width:110px}
+.slider-line output{font:12px 'JetBrains Mono',monospace;color:var(--cyan)}
+.viz-card{position:relative;overflow:hidden;padding:0}
+.viz-card canvas,.viz-card svg{width:100%;display:block;background:#050810}
+.heatmap-card{padding:12px}
+.heatmap-controls{margin:0 0 10px}
+.segmented{display:inline-flex;border:1px solid var(--ink-low);border-radius:3px;overflow:hidden}
+.segmented button{border:0;border-right:1px solid var(--ink-low);border-radius:0;
+  background:var(--bg-3);color:var(--ink-soft);padding:5px 9px}
+.segmented button:last-child{border-right:0}
+.segmented button[aria-pressed=true]{background:var(--cyan);color:#050810}
+.heatmap-viewport{max-height:72vh;overflow:auto;background:#050810;border:1px solid var(--ink-low)}
+.heatmap-viewport svg{display:block;background:#050810;max-width:none}
+.viz-tip{position:absolute;left:0;top:0;z-index:4;pointer-events:none;max-width:300px;
+  background:rgba(10,14,20,.94);border:1px solid var(--ink-low);border-radius:4px;
+  color:var(--ink);font:12px 'JetBrains Mono',monospace;padding:7px 9px;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);transform:translate(12px,12px)}
+.viz-tip.hidden{display:none}
+.source-url{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);
+  max-width:620px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.table-card{overflow:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;
+  font-family:'JetBrains Mono',monospace}
+.kv dt{color:var(--ink-mute);text-transform:uppercase;font-size:10px;letter-spacing:.1em;padding-top:2px}
+.kv dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.kv dd.cyan{color:var(--cyan)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--ink-low)}
+th{color:var(--ink-mute);font-weight:500;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+tr:hover td{background:var(--bg-3)}
+code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-3);
+  padding:1px 5px;border:1px solid var(--ink-low);border-radius:2px;color:var(--cyan)}
+.muted{color:var(--ink-mute)}
+.empty{padding:32px;text-align:center;color:var(--ink-mute)}
+.exit-cell{width:1%;min-width:42px;white-space:nowrap}
+.tag{display:inline-block;min-width:2.4em;text-align:center;white-space:nowrap;
+  font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.25;
+  letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--ink-low);
+  padding:1px 6px;border-radius:2px;color:var(--ink-soft);margin-right:4px}
+.tag.ok{color:var(--green);border-color:rgba(91,224,132,.3)}
+.tag.warn{color:var(--amber);border-color:rgba(240,160,80,.3)}
+.tag.bad{color:var(--rose);border-color:rgba(232,90,122,.3)}
+.bar{position:relative;height:6px;background:var(--bg-3);border-radius:3px;overflow:hidden}
+.bar>span{position:absolute;left:0;top:0;bottom:0;background:var(--cyan)}
+.spark{display:inline-block;vertical-align:middle}
+input[type=text],input[type=search]{background:var(--bg-3);border:1px solid var(--ink-low);
+  color:var(--ink);font:14px 'Inter Tight',sans-serif;padding:8px 12px;border-radius:3px;
+  width:100%;outline:none}
+input[type=text]:focus,input[type=search]:focus{border-color:var(--cyan)}
+/* v5 note: compact replay controls; only pages that render data-replay use it. */
+.replay{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px}
+.replay button,.replay select{background:var(--bg-3);border:1px solid var(--ink-low);
+  color:var(--ink);font:12px 'JetBrains Mono',monospace;text-transform:uppercase;
+  padding:6px 9px;border-radius:3px}
+.replay button:hover,.replay select:hover{border-color:var(--cyan);color:var(--cyan)}
+.replay-bottom{margin-top:14px}
+.replay input[type=range]{min-width:220px;flex:1;accent-color:var(--cyan)}
+.replay [data-replay-status]{font:12px 'JetBrains Mono',monospace}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 8px var(--green);animation:p 1.6s ease-in-out infinite}
+@keyframes p{50%{opacity:.4;transform:scale(.8)}}
+@media(max-width:800px){.overview-grid{grid-template-columns:1fr}.counts-rail{position:static}.overview-main,.monitor-grid,.storage-grid,.ledger-grid,.paired-grid,.copy-module{grid-template-columns:1fr}.monitor-card.wide,.storage-grid .wide,.ledger-grid .wide,.paired-grid .wide{grid-column:auto}.copy-section{min-height:auto}}
+@media(max-width:600px){main{padding:16px 14px}nav{gap:10px}.replay input[type=range]{min-width:140px}}
+
+.inspection-nav{padding:10px 20px;background:var(--bg-2);border-bottom:1px solid var(--ink-low);position:relative;z-index:1;align-items:center}
+.inspection-nav span{font:11px monospace;color:var(--ink-mute);text-transform:uppercase}
+.inspection-nav a{text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink-soft)}
+.inspection-nav a:hover{color:var(--cyan)}
+.epoch-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin:8px 0}
+.epoch-filter input{max-width:100%;min-width:100px;flex:1}
+.epoch-pager,.epoch-replay{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px}
+.epoch-pager{margin-top:10px}.epoch-replay label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.epoch-replay input[type=range]{width:clamp(100px,17vw,220px)}
+.chart-build[open]>summary{margin-bottom:12px}
+.page-replay-frame{display:block;width:100%;height:70vh;border:0}.page-replay-frame[hidden]{display:none}
+#feed-replay{scroll-margin-top:100px}
+.epoch-replay select{max-width:100%}.table-scroll{overflow-x:auto;max-width:100%}
+.counts-rail dd{white-space:nowrap}.counts-rail .delta{font-size:11px;color:var(--ink-soft)}
+.paired-grid{align-items:start}.epoch-update{padding:10px 16px;background:var(--bg-2);border:1px solid var(--ink-low);margin-bottom:14px}
+@media(max-width:600px){.inspection-nav{padding:10px 16px;gap:10px}.overview-grid,.paired-grid{grid-template-columns:1fr}.overview-main{grid-template-columns:1fr}.epoch-replay select{width:100%}}
+
+/* 0.9.33: the Learning page. */
+.lrn-lede{color:var(--ink-soft);max-width:72ch;margin:0 0 18px}
+.lrn-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lrn-now .kv{font-family:'JetBrains Mono',monospace;font-size:15px;gap:8px 18px}
+.lrn-now small{font:11px 'Inter Tight',system-ui,sans-serif;color:var(--ink-mute);margin-left:6px}
+.lrn-sub{font:12px 'JetBrains Mono',monospace;color:var(--ink-mute);margin:0 0 12px}
+.lrn-note{color:var(--ink-soft);font-size:13px;margin:12px 0 0;max-width:86ch}
+.lrn-block{margin-top:14px}
+.lrn-h{margin:22px 0 10px}
+.lrn-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px;margin:0 0 6px}
+.lrn-flow.lrn-run{grid-template-columns:repeat(8,minmax(0,1fr))}
+.lrn-flow + .lrn-sub{margin-top:10px}
+.lrn-step{position:relative;border:1px solid var(--ink-low);background:rgba(15,20,28,.72);border-radius:3px;padding:10px 12px}
+.lrn-step + .lrn-step::before{content:"";position:absolute;left:-17px;top:24px;width:11px;height:1px;background:var(--ink-mute)}
+.lrn-step + .lrn-step::after{content:"";position:absolute;left:-10px;top:21px;width:6px;height:6px;
+  border-top:1px solid var(--ink-mute);border-right:1px solid var(--ink-mute);transform:rotate(45deg)}
+.lrn-step b{display:block;font:500 10px/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute)}
+.lrn-step strong{display:block;font:500 19px/1.35 'JetBrains Mono',monospace;color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrn-step span{display:block;font-size:12px;line-height:1.4;color:var(--ink-soft);margin-top:2px}
+.lrn-step em{display:block;font:11px/1.4 'JetBrains Mono',monospace;font-style:normal;color:var(--ink-mute);margin-top:6px}
+.lrn-lin{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:14px}
+.lrn-lab{padding:8px 0;border-top:1px solid var(--ink-low)}
+.lrn-lab.lrn-top{border-top:0}
+.lrn-lab b{display:block;font:500 10px/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute)}
+.lrn-lab strong{display:block;font:500 16px/1.4 'JetBrains Mono',monospace;color:var(--cyan);font-variant-numeric:tabular-nums}
+.lrn-lab span{display:block;font:11px 'JetBrains Mono',monospace;color:var(--ink-mute)}
+.lrn-plot{position:relative;border-top:1px solid var(--ink-low)}
+.lrn-plot svg{display:block;width:100%;height:78px}
+.lrn-ref{position:absolute;right:4px;transform:translateY(2px);font:10px 'JetBrains Mono',monospace;color:var(--amber);
+  background:rgba(15,20,28,.8);padding:0 4px}
+.lrn-bands{position:relative;height:34px}
+.lrn-band{position:absolute;top:0;bottom:0;border-left:1px solid var(--ink-mute);padding:8px 0 0 6px;overflow:hidden;
+  white-space:nowrap;font:11px 'JetBrains Mono',monospace;color:var(--ink-soft);container-type:inline-size}
+.lrn-band:nth-child(even){background:rgba(88,230,217,.05)}
+.lrn-band b{font-weight:inherit}
+.lrn-band i{font-style:normal;color:var(--ink-mute)}
+/* A band says as much as its own width holds: its name and how long it ran, its name, its number, or nothing. */
+@container (max-width:156px){.lrn-band i{display:none}}
+@container (max-width:80px){.lrn-band b{display:none}}
+@container (max-width:16px){.lrn-band span{display:none}}
+.lrn-wide{overflow-x:auto}
+.lrn-axis{position:relative;height:24px;border-top:1px solid var(--ink-low)}
+.lrn-axis span{position:absolute;top:6px;transform:translateX(-50%);font:11px 'JetBrains Mono',monospace;color:var(--ink-mute)}
+.lrn-when{white-space:nowrap;font-family:'JetBrains Mono',monospace;color:var(--ink-soft)}
+.lrn-more{margin-top:14px}
+.lrn-more summary{cursor:pointer;color:var(--cyan);font-size:13px}
+.lrn-more table{margin-top:8px}
+@media (max-width:1020px){.lrn-flow.lrn-run{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.lrn-flow,.lrn-flow.lrn-run{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.lrn-lin{grid-template-columns:1fr}.lrn-lab{border-top:0;padding:10px 0 4px}.lrn-lab.lrn-top{display:none}
+  .lrn-lab strong,.lrn-lab span{display:inline;margin-right:8px}}
+</style><base target="_self"></head><body>
+<header>
+<h1><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/overview.html">streamlearn</a></h1>
+<nav aria-label="Main navigation">
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/overview.html">overview</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/topics.html">topics</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/clusters.html">clusters</a>
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/triples.html">triples</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/rules.html">rules</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/sequences.html">later outcomes</a>
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/graph.html">entity network</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/scatter.html">3d scatter plot</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/heatmap.html">heatmap</a>
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/search.html">search</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/sources.html">sources</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/ingestion.html">ingestion</a>
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/storage.html">storage</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/history.html">history</a>
+</nav></header>
+<nav class="inspection-nav" aria-label="Inspection views"><span>inspect</span>
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/learning.html">learning</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/changes.html">knowledge changes</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/evidence.html">evidence explorer</a>
+<a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/methods.html">methods &amp; evaluation</a><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/recovery.html">recovery &amp; horizon</a></nav>
+<main><div data-learning-epoch="8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e"><h2>Overview</h2><section class="card epoch-replay" data-public-epoch-picker="1"><label>Sealed epoch <select data-epoch-select="1" aria-label="Selected learning epoch"><option value="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/overview.html" selected>2026-12-31T06:46:29.199166+00:00 · 8244e26ffad0</option></select></label></section><div data-page-snapshot="1"><p class="viz-meta">Epoch 8244e26ffad0 · sealed 2026-12-31T06:46:29.199166+00:00</p><div><p class="viz-meta" data-seal-age="2026-12-31T06:46:29.199166+00:00"></p><p class="muted">collected through 2026-12-27T18:53:57, 83 h 52 min behind the source at this seal · chain head 8400989403c0 at generation 4</p></div><div class="overview-grid"><section class="card counts-rail"><h3>counts</h3><dl class="kv"><dt>items</dt><dd class="cyan">207,993</dd><dt>embedded</dt><dd class="cyan">207,993</dd><dt>sources</dt><dd class="cyan">1</dd><dt>clusters</dt><dd class="cyan">2</dd><dt>triples</dt><dd class="cyan">1,892</dd><dt>rules</dt><dd class="cyan">13,472</dd><dt>entities</dt><dd class="cyan">2,344</dd><dt>bridges</dt><dd class="cyan">997</dd><dt>pending</dt><dd>0</dd></dl><p class="muted"><span>Sealed corpus counts. Items and embedded are cumulative. The other counts cover the current database. <a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/learning.html">How learning works</a>. Bounded cohorts are described in Evidence.</span></p></section><div class="overview-main"><section class="card "><h3>top drifters</h3><div class="table-scroll"><table><thead><tr><th>concept / recorded label</th><th>drift</th><th>members</th></tr></thead><tbody><tr><td>L4</td><td>0.4483</td><td>8</td></tr><tr><td>L13</td><td>0.1409</td><td>3</td></tr></tbody></table></div><p class="muted">Centroid movement is not a measured novelty score.</p></section><section class="card "><h3>central entities</h3><div><label class="slider-line">8 <input type="range" min="8" max="16" value="8" data-entity-limit="1" aria-label="Visible central entities"> 16 <output data-entity-output="1">8</output></label><div data-epoch-entities="1" class="table-scroll"><table><thead><tr><th>rank</th><th>entity</th><th>score</th><th>component</th></tr></thead><tbody><tr><td>1</td><td>chronic</td><td>0.0019</td><td>118</td></tr><tr><td>2</td><td>a positive and significant effect on</td><td>0.0012</td><td>42</td></tr><tr><td>3</td><td>first</td><td>0.0012</td><td>121</td></tr><tr><td>4</td><td>been developed</td><td>0.0010</td><td>123</td></tr><tr><td>5</td><td>not been explored</td><td>0.0009</td><td>28</td></tr><tr><td>6</td><td>a 1024</td><td>0.0008</td><td>401</td></tr><tr><td>7</td><td>a beneficial effect on improving the rate and amount of bone regeneration after the anti</td><td>0.0008</td><td>356</td></tr><tr><td>8</td><td>a beneficial effect on social and environmental performance factors</td><td>0.0008</td><td>71</td></tr><tr><td>9</td><td>a distinct role in hair cells</td><td>0.0008</td><td>362</td></tr><tr><td>10</td><td>a distinctive characteristic compared to other regions</td><td>0.0008</td><td>496</td></tr><tr><td>11</td><td>a global impact on cognitive functioning rather than a specific effect on distinct cognitive domains</td><td>0.0008</td><td>624</td></tr><tr><td>12</td><td>a goal of halving the number of road traffic deaths and injuries by 2030</td><td>0.0008</td><td>289</td></tr><tr><td>13</td><td>a high content of protein and vitamins</td><td>0.0008</td><td>608</td></tr><tr><td>14</td><td>a high multi-valued mapping factor of 33</td><td>0.0008</td><td>190</td></tr><tr><td>15</td><td>a high sensitivity for diagnosing</td><td>0.0008</td><td>168</td></tr><tr><td>16</td><td>a high-crystalline hexagonal</td><td>0.0008</td><td>120</td></tr></tbody></table></div></div></section><section class="card overview-runs"><h3>last runs</h3><div class="table-scroll"><table><thead><tr><th>stage</th><th>observed start</th><th>exit</th></tr></thead><tbody><tr><td>embed</td><td>2026-12-31 06:45:27</td><td>0</td></tr><tr><td>ingest</td><td>2026-12-31 06:43:53</td><td>0</td></tr><tr><td>motion</td><td>2026-12-30T21:22:20.309474+00:00</td><td>0</td></tr><tr><td>pattern_mine</td><td>2026-12-31 06:46:13</td><td>unavailable</td></tr></tbody></table></div><p class="muted">These run observations were captured when this epoch was sealed.</p></section></div></div><details class="card epoch-coverage"><summary>Coverage · exact cohort and omissions</summary><div><dl class="kv"><dt>Eligible current revisions</dt><dd>21,912</dd><dt>Selected for this cohort</dt><dd>9</dd><dt>Outside this cohort</dt><dd>21,903</dd><dt>Historical revisions pending</dt><dd>21</dd><dt>Previously accounted historical revisions</dt><dd>44,362</dd><dt>Exact provenance membership</dt><dd>44,371</dd><dt>Source references in preview</dt><dd>9</dd><dt>Retained graph witnesses</dt><dd>1,892</dd><dt>Graph witnesses selected</dt><dd>1,000</dd><dt>Graph witnesses omitted</dt><dd>892</dd></dl><p class="muted">Unselected and pending evidence is not a negative finding. Complete project history is not implied.</p></div></details><p class="viz-meta"><a href="../../8244e26ffad0b23dc0a3c16565f6a540fa98932fcbbe1245096f180c8ab45b1e/pages/changes.html">What changed</a> · Source revisions newly represented: 8; Source revisions no longer represented: 30</p><details class="card"><summary>Historical companion · same epoch</summary><p>No companion observations recorded.</p></details><details class="card"><summary>Source evidence · 9 shown of 44371 exact revisions</summary><table><tr><th>Source</th><th>External identifier</th><th>Revision</th><th>Source time</th></tr><tr><td>streamlearn_source</td><td>10.1016/j.talanta.2024.126801</td><td><a href="../sources/0fe1f98cdc8edad8d76eed0b35ccba7582151dd5548eead6176e028abf65adfb.json">0fe1f98cdc8e…</a></td><td>2026-12-27T18:50:48+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1097/shk.0000000000001212</td><td><a href="../sources/733792448ef64d9723fd18841ead32da0b99400ad55249544050501f55bf37a0.json">733792448ef6…</a></td><td>2026-12-27T18:50:51+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1097/js9.0000000000001866</td><td><a href="../sources/7d65cc1541d365f2d7cc1c66283cb42c5d35d11a6f72694c6324c9d61aba7ba3.json">7d65cc1541d3…</a></td><td>2026-12-27T18:51:14+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1111/nicc.70335</td><td><a href="../sources/8f064306a19c2130d1d7c4c0984ac0cd048958c3170bb4bccab132f5816b6acc.json">8f064306a19c…</a></td><td>2026-12-27T12:58:57+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1007/s00134-026-08338-0</td><td><a href="../sources/92c33da063bcb83db0fd9ae53b84288a6138957b4cdd77cfbb4cd6e3f3c26c1b.json">92c33da063bc…</a></td><td>2026-12-27T04:01:38+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1099/mgen.0.000642</td><td><a href="../sources/b5180cd79ce001a8866d4b977c938acc1d97f5af580cceeabb427810311bc360.json">b5180cd79ce0…</a></td><td>2026-12-27T18:50:55+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1073/pnas.1906831117</td><td><a href="../sources/c74fc0a4aff2d2f142b9f8e298a960e6280396ffcc433f0068b94b862d77cca3.json">c74fc0a4aff2…</a></td><td>2026-12-27T06:59:42+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1515/jib-2021-0021</td><td><a href="../sources/c7965de4f1b241776ec4e64e5a093f772f7deb0ad7c1aa60ace859b46ac45c68.json">c7965de4f1b2…</a></td><td>2026-12-27T18:51:18+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.jtha.2026.04.023</td><td><a href="../sources/fea52ac5a9ebcc7b955110f090a404243a5103116474de630638110415891b3d.json">fea52ac5a9eb…</a></td><td>2026-12-27T04:01:39+00:00</td></tr></table><p><a href="../provenance/index.html">Browse complete paged source metadata</a></p></details><details class="card"><summary>About this view</summary><section class="copy-module" aria-label="overview context"><article class="copy-section"><h3>What this shows</h3><p>The compact system readout: corpus counts, drift, central entities, recent jobs, and the long-horizon view modules that explain how the corpus is changing.</p></article><article class="copy-section"><h3>Method</h3><p>A cached overview payload is rebuilt after collection and maintenance. The page reads bounded counts, top drift rows, top central entities, and recent run status so the entry point does not scan every long-horizon table at request time.</p></article><article class="copy-section"><h3>How to read it</h3><p>Start here, then move into the module that answers the next question: source change, entity movement, rule maturity, storage pressure, or anomaly timing.</p></article><article class="copy-section"><h3>Why this matters</h3><p>A stable overview prevents the dashboard from becoming a set of disconnected charts. It should tell what changed before asking anyone to decode details.</p></article><article class="copy-section"><h3>Long horizon value</h3><p>Over years, the overview becomes a daily memory of what emerged, persisted, bridged fields, or stalled.</p></article></section></details><p><a href="../state/latest.json">Inspect epoch data</a></p></div></div></main><footer class="product-footer">© Deviant Data 2026</footer><script src="../static/sl.js" defer></script><script src="../static/dashboard.js" defer></script></body></html>
