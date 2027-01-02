@@ -1,0 +1,221 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>streamlearn · methods</title><style>
+:root{
+  --bg:#0a0e14; --bg-2:#0f141c; --bg-3:#161d28;
+  --ink:#e8ecf1; --ink-soft:#aab3bf; --ink-mute:#6b7684; --ink-low:#3a4554;
+  --cyan:#58e6d9; --amber:#f0a050; --rose:#e85a7a; --green:#5be084; --violet:#a78bff;
+  --grid:rgba(120,200,220,0.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;opacity:.5}
+header{position:sticky;top:0;z-index:10;background:rgba(10,14,20,.85);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--ink-low);
+  padding:10px 20px;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+header h1{margin:0;font-size:14px;letter-spacing:.05em;font-weight:700}
+header h1 a{color:var(--cyan);text-decoration:none;font-family:'JetBrains Mono',monospace}
+nav{display:flex;gap:14px;flex-wrap:wrap}
+nav a{color:var(--ink-soft);text-decoration:none;font-size:12px;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase}
+nav a:hover{color:var(--cyan)}
+main,.product-footer{max-width:1180px;margin:0 auto;position:relative;z-index:1}
+main{padding:24px 20px 80px}
+.product-footer{padding:0 20px 24px;color:var(--ink-soft);font-size:12px}
+main a{color:var(--cyan);text-underline-offset:3px;overflow-wrap:anywhere}
+main a:visited{color:var(--violet)}
+main a:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+h2{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:24px 0 12px}
+h3{font-size:16px;font-weight:600;margin:0 0 8px;color:var(--ink)}
+.card{background:var(--bg-2);border:1px solid var(--ink-low);
+  border-radius:4px;padding:18px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.overview-grid{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}
+.overview-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.overview-runs{grid-column:1/-1}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.module-card{text-decoration:none;color:inherit;display:block}
+.module-card p{margin:0;color:var(--ink-soft);font-size:13px}
+.monitor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.monitor-card h3{margin:0 0 6px}
+.monitor-card canvas{width:100%;height:230px;display:block;background:#050810;border:1px solid var(--ink-low);border-radius:3px}
+.monitor-card.wide{grid-column:1/-1}
+.storage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.storage-grid .wide{grid-column:1/-1}
+.ledger-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ledger-grid .wide{grid-column:1/-1}
+.paired-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:14px;align-items:start}
+.paired-grid .wide{grid-column:1/-1}
+.primary-panel,.secondary-panel{min-width:0}
+.metric-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.metric-row span{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);
+  border:1px solid var(--ink-low);background:var(--bg-3);border-radius:3px;padding:3px 7px}
+.counts-rail{position:sticky;top:74px}
+.delta{color:var(--green);font-size:11px}
+.source-summary{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.source-summary span{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);
+  border:1px solid var(--ink-low);background:var(--bg-2);border-radius:3px;padding:5px 8px}
+.viz-meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.viz-meta span{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);
+  border:1px solid var(--ink-low);background:var(--bg-2);border-radius:3px;padding:5px 8px}
+.copy-module{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 14px}
+.copy-section{border:1px solid var(--ink-low);background:rgba(15,20,28,.72);
+  border-radius:4px;padding:12px 14px;min-height:118px}
+.copy-section h3{margin:0 0 7px;color:var(--cyan);font:700 11px 'JetBrains Mono',monospace;
+  letter-spacing:.08em;text-transform:uppercase}
+.copy-section p{margin:0;color:var(--ink-soft);font-size:13px;line-height:1.45}
+.mini-chart{width:100%;height:92px;display:block;background:#050810;border:1px solid var(--ink-low);border-radius:3px;margin-top:10px}
+.horizon-bars{display:grid;gap:10px;margin-top:8px}
+.horizon-bar-label{display:flex;justify-content:space-between;gap:12px;color:var(--ink-soft);
+  font:11px 'JetBrains Mono',monospace;text-transform:uppercase}
+.horizon-bar-track{height:9px;background:var(--bg-3);border:1px solid var(--ink-low);border-radius:9px;overflow:hidden}
+.horizon-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+.slider-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.slider-line input[type=range]{accent-color:var(--cyan);min-width:110px}
+.slider-line output{font:12px 'JetBrains Mono',monospace;color:var(--cyan)}
+.viz-card{position:relative;overflow:hidden;padding:0}
+.viz-card canvas,.viz-card svg{width:100%;display:block;background:#050810}
+.heatmap-card{padding:12px}
+.heatmap-controls{margin:0 0 10px}
+.segmented{display:inline-flex;border:1px solid var(--ink-low);border-radius:3px;overflow:hidden}
+.segmented button{border:0;border-right:1px solid var(--ink-low);border-radius:0;
+  background:var(--bg-3);color:var(--ink-soft);padding:5px 9px}
+.segmented button:last-child{border-right:0}
+.segmented button[aria-pressed=true]{background:var(--cyan);color:#050810}
+.heatmap-viewport{max-height:72vh;overflow:auto;background:#050810;border:1px solid var(--ink-low)}
+.heatmap-viewport svg{display:block;background:#050810;max-width:none}
+.viz-tip{position:absolute;left:0;top:0;z-index:4;pointer-events:none;max-width:300px;
+  background:rgba(10,14,20,.94);border:1px solid var(--ink-low);border-radius:4px;
+  color:var(--ink);font:12px 'JetBrains Mono',monospace;padding:7px 9px;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);transform:translate(12px,12px)}
+.viz-tip.hidden{display:none}
+.source-url{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);
+  max-width:620px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.table-card{overflow:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;
+  font-family:'JetBrains Mono',monospace}
+.kv dt{color:var(--ink-mute);text-transform:uppercase;font-size:10px;letter-spacing:.1em;padding-top:2px}
+.kv dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.kv dd.cyan{color:var(--cyan)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--ink-low)}
+th{color:var(--ink-mute);font-weight:500;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+tr:hover td{background:var(--bg-3)}
+code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-3);
+  padding:1px 5px;border:1px solid var(--ink-low);border-radius:2px;color:var(--cyan)}
+.muted{color:var(--ink-mute)}
+.empty{padding:32px;text-align:center;color:var(--ink-mute)}
+.exit-cell{width:1%;min-width:42px;white-space:nowrap}
+.tag{display:inline-block;min-width:2.4em;text-align:center;white-space:nowrap;
+  font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.25;
+  letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--ink-low);
+  padding:1px 6px;border-radius:2px;color:var(--ink-soft);margin-right:4px}
+.tag.ok{color:var(--green);border-color:rgba(91,224,132,.3)}
+.tag.warn{color:var(--amber);border-color:rgba(240,160,80,.3)}
+.tag.bad{color:var(--rose);border-color:rgba(232,90,122,.3)}
+.bar{position:relative;height:6px;background:var(--bg-3);border-radius:3px;overflow:hidden}
+.bar>span{position:absolute;left:0;top:0;bottom:0;background:var(--cyan)}
+.spark{display:inline-block;vertical-align:middle}
+input[type=text],input[type=search]{background:var(--bg-3);border:1px solid var(--ink-low);
+  color:var(--ink);font:14px 'Inter Tight',sans-serif;padding:8px 12px;border-radius:3px;
+  width:100%;outline:none}
+input[type=text]:focus,input[type=search]:focus{border-color:var(--cyan)}
+/* v5 note: compact replay controls; only pages that render data-replay use it. */
+.replay{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px}
+.replay button,.replay select{background:var(--bg-3);border:1px solid var(--ink-low);
+  color:var(--ink);font:12px 'JetBrains Mono',monospace;text-transform:uppercase;
+  padding:6px 9px;border-radius:3px}
+.replay button:hover,.replay select:hover{border-color:var(--cyan);color:var(--cyan)}
+.replay-bottom{margin-top:14px}
+.replay input[type=range]{min-width:220px;flex:1;accent-color:var(--cyan)}
+.replay [data-replay-status]{font:12px 'JetBrains Mono',monospace}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 8px var(--green);animation:p 1.6s ease-in-out infinite}
+@keyframes p{50%{opacity:.4;transform:scale(.8)}}
+@media(max-width:800px){.overview-grid{grid-template-columns:1fr}.counts-rail{position:static}.overview-main,.monitor-grid,.storage-grid,.ledger-grid,.paired-grid,.copy-module{grid-template-columns:1fr}.monitor-card.wide,.storage-grid .wide,.ledger-grid .wide,.paired-grid .wide{grid-column:auto}.copy-section{min-height:auto}}
+@media(max-width:600px){main{padding:16px 14px}nav{gap:10px}.replay input[type=range]{min-width:140px}}
+
+.inspection-nav{padding:10px 20px;background:var(--bg-2);border-bottom:1px solid var(--ink-low);position:relative;z-index:1;align-items:center}
+.inspection-nav span{font:11px monospace;color:var(--ink-mute);text-transform:uppercase}
+.inspection-nav a{text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink-soft)}
+.inspection-nav a:hover{color:var(--cyan)}
+.epoch-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin:8px 0}
+.epoch-filter input{max-width:100%;min-width:100px;flex:1}
+.epoch-pager,.epoch-replay{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px}
+.epoch-pager{margin-top:10px}.epoch-replay label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.epoch-replay input[type=range]{width:clamp(100px,17vw,220px)}
+.chart-build[open]>summary{margin-bottom:12px}
+.page-replay-frame{display:block;width:100%;height:70vh;border:0}.page-replay-frame[hidden]{display:none}
+#feed-replay{scroll-margin-top:100px}
+.epoch-replay select{max-width:100%}.table-scroll{overflow-x:auto;max-width:100%}
+.counts-rail dd{white-space:nowrap}.counts-rail .delta{font-size:11px;color:var(--ink-soft)}
+.paired-grid{align-items:start}.epoch-update{padding:10px 16px;background:var(--bg-2);border:1px solid var(--ink-low);margin-bottom:14px}
+@media(max-width:600px){.inspection-nav{padding:10px 16px;gap:10px}.overview-grid,.paired-grid{grid-template-columns:1fr}.overview-main{grid-template-columns:1fr}.epoch-replay select{width:100%}}
+
+/* 0.9.33: the Learning page. */
+.lrn-lede{color:var(--ink-soft);max-width:72ch;margin:0 0 18px}
+.lrn-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lrn-now .kv{font-family:'JetBrains Mono',monospace;font-size:15px;gap:8px 18px}
+.lrn-now small{font:11px 'Inter Tight',system-ui,sans-serif;color:var(--ink-mute);margin-left:6px}
+.lrn-sub{font:12px 'JetBrains Mono',monospace;color:var(--ink-mute);margin:0 0 12px}
+.lrn-note{color:var(--ink-soft);font-size:13px;margin:12px 0 0;max-width:86ch}
+.lrn-block{margin-top:14px}
+.lrn-h{margin:22px 0 10px}
+.lrn-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px;margin:0 0 6px}
+.lrn-flow.lrn-run{grid-template-columns:repeat(8,minmax(0,1fr))}
+.lrn-flow + .lrn-sub{margin-top:10px}
+.lrn-step{position:relative;border:1px solid var(--ink-low);background:rgba(15,20,28,.72);border-radius:3px;padding:10px 12px}
+.lrn-step + .lrn-step::before{content:"";position:absolute;left:-17px;top:24px;width:11px;height:1px;background:var(--ink-mute)}
+.lrn-step + .lrn-step::after{content:"";position:absolute;left:-10px;top:21px;width:6px;height:6px;
+  border-top:1px solid var(--ink-mute);border-right:1px solid var(--ink-mute);transform:rotate(45deg)}
+.lrn-step b{display:block;font:500 10px/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute)}
+.lrn-step strong{display:block;font:500 19px/1.35 'JetBrains Mono',monospace;color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrn-step span{display:block;font-size:12px;line-height:1.4;color:var(--ink-soft);margin-top:2px}
+.lrn-step em{display:block;font:11px/1.4 'JetBrains Mono',monospace;font-style:normal;color:var(--ink-mute);margin-top:6px}
+.lrn-lin{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:14px}
+.lrn-lab{padding:8px 0;border-top:1px solid var(--ink-low)}
+.lrn-lab.lrn-top{border-top:0}
+.lrn-lab b{display:block;font:500 10px/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute)}
+.lrn-lab strong{display:block;font:500 16px/1.4 'JetBrains Mono',monospace;color:var(--cyan);font-variant-numeric:tabular-nums}
+.lrn-lab span{display:block;font:11px 'JetBrains Mono',monospace;color:var(--ink-mute)}
+.lrn-plot{position:relative;border-top:1px solid var(--ink-low)}
+.lrn-plot svg{display:block;width:100%;height:78px}
+.lrn-ref{position:absolute;right:4px;transform:translateY(2px);font:10px 'JetBrains Mono',monospace;color:var(--amber);
+  background:rgba(15,20,28,.8);padding:0 4px}
+.lrn-bands{position:relative;height:34px}
+.lrn-band{position:absolute;top:0;bottom:0;border-left:1px solid var(--ink-mute);padding:8px 0 0 6px;overflow:hidden;
+  white-space:nowrap;font:11px 'JetBrains Mono',monospace;color:var(--ink-soft);container-type:inline-size}
+.lrn-band:nth-child(even){background:rgba(88,230,217,.05)}
+.lrn-band b{font-weight:inherit}
+.lrn-band i{font-style:normal;color:var(--ink-mute)}
+/* A band says as much as its own width holds: its name and how long it ran, its name, its number, or nothing. */
+@container (max-width:156px){.lrn-band i{display:none}}
+@container (max-width:80px){.lrn-band b{display:none}}
+@container (max-width:16px){.lrn-band span{display:none}}
+.lrn-wide{overflow-x:auto}
+.lrn-axis{position:relative;height:24px;border-top:1px solid var(--ink-low)}
+.lrn-axis span{position:absolute;top:6px;transform:translateX(-50%);font:11px 'JetBrains Mono',monospace;color:var(--ink-mute)}
+.lrn-when{white-space:nowrap;font-family:'JetBrains Mono',monospace;color:var(--ink-soft)}
+.lrn-more{margin-top:14px}
+.lrn-more summary{cursor:pointer;color:var(--cyan);font-size:13px}
+.lrn-more table{margin-top:8px}
+@media (max-width:1020px){.lrn-flow.lrn-run{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.lrn-flow,.lrn-flow.lrn-run{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.lrn-lin{grid-template-columns:1fr}.lrn-lab{border-top:0;padding:10px 0 4px}.lrn-lab.lrn-top{display:none}
+  .lrn-lab strong,.lrn-lab span{display:inline;margin-right:8px}}
+</style><base target="_self"></head><body>
+<header>
+<h1><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/overview.html">streamlearn</a></h1>
+<nav aria-label="Main navigation">
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/overview.html">overview</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/topics.html">topics</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/clusters.html">clusters</a>
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/triples.html">triples</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/rules.html">rules</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/sequences.html">later outcomes</a>
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/graph.html">entity network</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/scatter.html">3d scatter plot</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/heatmap.html">heatmap</a>
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/search.html">search</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/sources.html">sources</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/ingestion.html">ingestion</a>
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/storage.html">storage</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/history.html">history</a>
+</nav></header>
+<nav class="inspection-nav" aria-label="Inspection views"><span>inspect</span>
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/learning.html">learning</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/changes.html">knowledge changes</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/evidence.html">evidence explorer</a>
+<a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/methods.html">methods &amp; evaluation</a><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/recovery.html">recovery &amp; horizon</a></nav>
+<main><div data-learning-epoch="5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00"><h2>Methods</h2><section class="card epoch-replay" data-public-epoch-picker="1"><label>Sealed epoch <select data-epoch-select="1" aria-label="Selected learning epoch"><option value="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/methods.html" selected>2027-01-02T00:35:55.991222+00:00 · 5b3305746a52</option></select></label></section><div data-page-snapshot="1"><p class="viz-meta">Epoch 5b3305746a52 · sealed 2027-01-02T00:35:55.991222+00:00</p><div><p class="viz-meta" data-seal-age="2027-01-02T00:35:55.991222+00:00"></p><p class="muted">collected through 2026-12-28T06:11:57, 114 h 23 min behind the source at this seal · chain head c35219c68024 at generation 6</p></div><div class="paired-grid"><div class="primary-panel"><section class="card table-card"><h3>Methods atlas</h3><table><thead><tr><th>Stage</th><th>Algorithm version</th><th>Lens</th><th>Recorded role</th></tr></thead><tbody><tr><td>Versioned execution</td><td>next-events/v1:99fbf73fdf687d7259757991e6f19c72b9b7a7bd11f256c7fe6469687a938c09</td><td>Not recorded</td><td>Named in sealed execution manifest</td></tr><tr><td>Versioned execution</td><td>distinct-source-object-triples/v1:7cd4ab597e94d07da6dd693cc1f56c92666965ae5bb34de875895dc44179b023</td><td>Not recorded</td><td>Named in sealed execution manifest</td></tr></tbody></table><p class="muted">Only executed methods and lenses recorded in this epoch appear here. Experimental or shadow status is not inferred from a method name.</p></section><section class="card table-card"><h3>Evaluation record</h3><table><thead><tr><th>Gate</th><th>Recorded state</th><th>Evidence required</th></tr></thead><tbody><tr><td>Execution configuration</td><td>Captured</td><td>Version and configuration digest</td></tr><tr><td>Training / holdout separation</td><td>Not recorded</td><td>Disjoint source objects and a declared time boundary</td></tr><tr><td>Frozen comparison baseline</td><td>Not recorded</td><td>Reference and candidate on the same cohort</td></tr><tr><td>Held-out quality</td><td>Unmeasured</td><td>Named metric and independently retained result</td></tr><tr><td>Promotion comparison</td><td>Not recorded</td><td>Measured quality, coverage and resource comparison</td></tr></tbody></table><p class="muted">Descriptive recurrence is not held-out predictive accuracy. No held-out result is included in the current epoch format.</p></section><section class="card table-card"><h3>Versioned stage work</h3><table><thead><tr><th>Stage</th><th>Work identity</th><th>Implementation digest</th><th>Configuration digest</th></tr></thead><tbody><tr><td>clusters</td><td>3b6d02b2924d5e548c87c2da0be04d68e02540479da4b45065763b05bbaefc52</td><td>ad34c7052b3d92c0503fc5cc6b3c7778fe2185699669009e967ea5efce1d6df9</td><td>1df5388bd080d87d06135afe51c547815d5a55d8b625f605c2845ddd74fa9d58</td></tr><tr><td>triples</td><td>31535c49ded6e94645806e41ca08c7a8279870612390168fbe0a1b9487fab988</td><td>7cd4ab597e94d07da6dd693cc1f56c92666965ae5bb34de875895dc44179b023</td><td>ec24221d3a787a7141dbfdd3fd83d1fc10c8051de0066f2eb9b1c8cc244c529d</td></tr><tr><td>sequences</td><td>f6f30a593236cff3236e3c4aa7c8fb5461608de5fa20b5a919079b32d72dcb75</td><td>c550ac5a6ecdd824d60dde5626f56d67e4276eb43f158253425b49fd340c11ad</td><td>aef15c615e6e4e01b12259d6eced7b2e14b99905217cf3405348f783dd3fb688</td></tr><tr><td>rules</td><td>1f2aac373560088371670b7a96aa05a9324e108629c39eb6c30e416b532a84f1</td><td>c6d57cc1fe2567d4c88335f80b9763232c7fc8667b4ffc2cabd1dea1902ee4e4</td><td>7b4bb5fc109a948dc661b387bbd709e353a6fc1e5bbf1aff3ca634259ada7915</td></tr><tr><td>graph</td><td>9933e6a69d9890823d50841ab7ff20f66e26517d3e6edf090cc5109a5ffc94f0</td><td>482930702516ca70655187b32914f46a9c1272f5194a458395d49fd20e8c3ba5</td><td>9a3d47e8f676061af60df1eceb2438dfd52c3fb0ea99cffa270f584a664e43a6</td></tr></tbody></table></section></div><aside class="secondary-panel"><section class="card table-card"><h3>Frozen workload</h3><dl class="kv"><dt>Profile</dt><dd>unqualified/reference0.9.1</dd><dt>Profile digest</dt><dd>c765c9d3e28e1c60b7c9f9cb44cd8af1795d26a457262b3fc696b74728f5642c</dd><dt>Effective configuration digest</dt><dd>983b7abd6e85353505e0bb1702d9c13f0c41fde39750ef19176291280637534e</dd><dt>Qualification</dt><dd>binding only; no release qualification implied</dd><dt>Evidence batch identities</dt><dd>["c4a215a15f8efa8629c8b4f89df3bacf06ea49140cbbfe89d4e5041342d2ee28"]</dd><dt>Cohort digest</dt><dd>6b74d2421fbbe320a4094739a3d792bacd79d0cadd0a20492d9e6ba397c7fe9b</dd></dl><p class="muted">Configuration and batch identities describe execution provenance; they do not measure scientific quality.</p></section></aside></div><details class="card epoch-coverage"><summary>Coverage · exact cohort and omissions</summary><div><dl class="kv"><dt>Eligible current revisions</dt><dd>9,002</dd><dt>Selected for this cohort</dt><dd>245</dd><dt>Outside this cohort</dt><dd>8,757</dd><dt>Historical revisions pending</dt><dd>0</dd><dt>Previously accounted historical revisions</dt><dd>26,719</dd><dt>Exact provenance membership</dt><dd>26,964</dd><dt>Source references in preview</dt><dd>80</dd><dt>Retained graph witnesses</dt><dd>1,048</dd><dt>Graph witnesses selected</dt><dd>1,000</dd><dt>Graph witnesses omitted</dt><dd>48</dd></dl><p class="muted">Unselected and pending evidence is not a negative finding. Complete project history is not implied.</p></div></details><p class="viz-meta"><a href="../../5b3305746a52ffcbefdb56ae20086c6007ef8e94ae1c40e8a80f748619604f00/pages/changes.html">What changed</a> · Source revisions newly represented: 26964; Source revisions no longer represented: 0</p><details class="card"><summary>Historical companion · same epoch</summary><p>No companion observations recorded.</p></details><details class="card"><summary>Source evidence · 80 shown of 26964 exact revisions</summary><table><tr><th>Source</th><th>External identifier</th><th>Revision</th><th>Source time</th></tr><tr><td>streamlearn_source</td><td>10.1016/j.psychres.2026.117594</td><td><a href="../sources/00a7aeb0128eb0d051d6b999676c175a3570f12be93e27672daaef27ea171099.json">00a7aeb0128e…</a></td><td>2026-12-28T06:02:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.psychres.2026.117606</td><td><a href="../sources/046a818b64f2cdd479ae6cc49f6df80193668d2dd5a5eae1864be45a36721db4.json">046a818b64f2…</a></td><td>2026-12-28T06:02:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.55757/ashlach.v4i02.1658</td><td><a href="../sources/04704dfaf16dc03aea439b5bcbcaac77cf79fbd47a9ecb5292a70f7c0d5eb228.json">04704dfaf16d…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.electacta.2026.150658</td><td><a href="../sources/04c6a0a223a3ad6f9638041bf0d3ca7e82d8e411db256508c5aa43145f9a49c2.json">04c6a0a223a3…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.3389/fmed.2023.1213191.s001</td><td><a href="../sources/053f4f13aaba9aae129d848639b93138667ff2b620dc22caa8f3c764aee8dfb2.json">053f4f13aaba…</a></td><td>2026-12-27T19:59:54+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.jmrt.2017.06.008</td><td><a href="../sources/06066baf9a31095c90bd0cb2f59e4d2d652549bc2c08d6539172eb791fc0f7ba.json">06066baf9a31…</a></td><td>2026-12-28T02:09:14+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1146/annurev-pathol-011110-130321</td><td><a href="../sources/07247fc9383c15aaad6e0804352a760312962aa6ddd82104857d20fa81b0c22a.json">07247fc9383c…</a></td><td>2026-12-28T06:02:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.52058/2695-1592-2026-12(67)-172-184</td><td><a href="../sources/073343261a6fd27e9a820cebcf809dedabe78a4e91490466da3db682e0c620ca.json">073343261a6f…</a></td><td>2026-12-27T01:59:03+00:00</td></tr><tr><td>streamlearn_source</td><td>10.66499/2665-7112.1819</td><td><a href="../sources/0918bfe619cae1a988567084a8d3dbfbc3fc5f0eff356201d4d3be5c93f448a1.json">0918bfe619ca…</a></td><td>2026-12-27T09:59:51+00:00</td></tr><tr><td>streamlearn_source</td><td>10.32743/unimed.2024.107.2.16711</td><td><a href="../sources/0b27b7bfd5fb21175d2f7cb62b5eb75906abf418fe6cdc763aec9b2d9e4aca25.json">0b27b7bfd5fb…</a></td><td>2026-12-28T06:02:05+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.electacta.2026.150683</td><td><a href="../sources/0dd6427babc8781ca15680c5693f378c5f94bcb78bee6b9c44cedf6d54c7d9c7.json">0dd6427babc8…</a></td><td>2026-12-28T06:02:28+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.envres.2026.126468</td><td><a href="../sources/0eb6994dae206b9d9b991b4482631e2caf459da32d5f42acc76df0636903a55d.json">0eb6994dae20…</a></td><td>2026-12-28T06:02:27+00:00</td></tr><tr><td>streamlearn_source</td><td>10.68854/nkes4w97</td><td><a href="../sources/1090d13eca243965dc024c01d91d1d7f306ae2c488413855c50c36a0aa41b07a.json">1090d13eca24…</a></td><td>2026-12-27T17:59:19+00:00</td></tr><tr><td>streamlearn_source</td><td>10.70677/3007-4258.2026.05.23</td><td><a href="../sources/116ddc47b6c182490780936fd1b362770ab3524fb6b80983a58b972aff410054.json">116ddc47b6c1…</a></td><td>2026-12-28T06:02:27+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.ajpe.2025.101499</td><td><a href="../sources/11aa87f2ad2b4451d2dc8ff5bf4432f77c726c6124ec8ce6e4f07eb0c61dec60.json">11aa87f2ad2b…</a></td><td>2026-12-28T02:05:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1021/acsorginorgau.6c00125.s003</td><td><a href="../sources/11e86f117cfb5eedb4045286c4bf4e66e1fa208bea46741a9f77dca9b3900873.json">11e86f117cfb…</a></td><td>2026-12-28T06:02:24+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/gmh.2026.10333.pr1</td><td><a href="../sources/122054dd20278ed0c1502485b1c3a8c6eec1dc11e005b0cddd876a49185067f2.json">122054dd2027…</a></td><td>2026-12-28T06:02:18+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1108/ijoa-07-2024-4645</td><td><a href="../sources/14f6a9e76ce623e57faa4ff8ec78167a1d7dc9a3c59d88ff66d7fe946823aece.json">14f6a9e76ce6…</a></td><td>2026-12-28T02:57:04+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1111/stan.70043</td><td><a href="../sources/15b70a08047e0bbd3b51684349694b89c82361a17e8a83b0045d90029e809222.json">15b70a08047e…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1108/hff-01-2017-0011</td><td><a href="../sources/17d13e274e94dc83bbda43299cbc88e282c606181a7ba2c06c03a98155d0b7df.json">17d13e274e94…</a></td><td>2026-12-27T08:04:21+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/hyp.2026.10122</td><td><a href="../sources/18b24b87431a6107779159024f72297604d794a0b3a7c38090db6a87ec43ced9.json">18b24b87431a…</a></td><td>2026-12-28T06:02:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1001/jamanetworkopen.2025.21896</td><td><a href="../sources/18e0c4999f9b57ea2d44113611e5edb2d5d6c1e742d9d4164633089fb97c5159.json">18e0c4999f9b…</a></td><td>2026-12-28T02:08:53+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.chemgeo.2026.123870</td><td><a href="../sources/18eba5398a2e82669f13397e1187ebed0aa661c27ef39efd40a65cfab733e092.json">18eba5398a2e…</a></td><td>2026-12-28T01:59:53+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/jfm.2026.12448.sm002</td><td><a href="../sources/195cf458c01eae8a97c20e2f0f39a5a52b4be4912bcbe6137a5a71c3ad6dffa1.json">195cf458c01e…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1149/1945-7111/ad63cf</td><td><a href="../sources/1a9c00df7204b0890db9a7915b6e398e24ec588915124c9014cbc6a27e00bf98.json">1a9c00df7204…</a></td><td>2026-12-27T20:09:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.cptl.2025.102382</td><td><a href="../sources/1b4a36d322cfc02782e51a5a31d8229a1e41abcb42562f53301d38d62fb9d330.json">1b4a36d322cf…</a></td><td>2026-12-28T06:02:24+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/jfm.2026.12448.sm005</td><td><a href="../sources/1b7845906de7ac87728b6ea098025854a9652f1a36765d98efdabaed68456350.json">1b7845906de7…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1177/03057356211055509</td><td><a href="../sources/1bc7edf3196d8ba66d23b3b6606f46bd4f7218df46a1c08fa6c1bf00311e616e.json">1bc7edf3196d…</a></td><td>2026-12-27T03:13:55+00:00</td></tr><tr><td>streamlearn_source</td><td>10.55757/ashlach.v4i02.1784</td><td><a href="../sources/1cdf36025f6d8a4dca108d89442051dbcb8ea41982cd3fc0be94739d88442cdb.json">1cdf36025f6d…</a></td><td>2026-12-28T06:02:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/s1872-2067(21)63965-7</td><td><a href="../sources/1e293cc2a31bd9b0bb7a17b27477a528402c225e80010f4af1d9e57bc97c5c77.json">1e293cc2a31b…</a></td><td>2026-12-28T02:17:07+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1111/geb.70332</td><td><a href="../sources/1ed924408a14a9c790c0a69bffb3556e318afcf02cb3fda7e504b5a33a4cb506.json">1ed924408a14…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.32743/unimed.2022.94.12.14702</td><td><a href="../sources/1f0928f7f52194d2ee8ca0d5b5881ccdfc9cef7d3b20bdd1625193035e6adc18.json">1f0928f7f521…</a></td><td>2026-12-28T06:02:27+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1111/geb.70375</td><td><a href="../sources/1f199cc60aa75f8f63131765d1b72d0e031ff6eaff5f5cba6402ced3eb5db717.json">1f199cc60aa7…</a></td><td>2026-12-28T06:02:27+00:00</td></tr><tr><td>streamlearn_source</td><td>10.3389/fbinf.2026.2046087.s001</td><td><a href="../sources/1fee3f5a0cdb9984e2279c56359fbfdafff12073dcb43d5ab9b21de792093f50.json">1fee3f5a0cdb…</a></td><td>2026-12-28T06:02:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1515/slaw-2020-0006</td><td><a href="../sources/202347dc295009d153dda6d5f8a0c3b9cf8d413e1dbf1f1202fd5fd1c6711a49.json">202347dc2950…</a></td><td>2026-12-28T06:02:25+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1053/j.gastro.2019.07.055</td><td><a href="../sources/2109a1be87fa3cc9d21c5e11cd2b6982c79626610ef82d2a25a4687ee8e83713.json">2109a1be87fa…</a></td><td>2026-12-27T18:23:46+00:00</td></tr><tr><td>streamlearn_source</td><td>10.67502/asjise.v1i2.38</td><td><a href="../sources/223a22fd6b018944a34c656be73e90af6ffb27f13e52b6204f088e7e5a34622a.json">223a22fd6b01…</a></td><td>2026-12-28T06:02:03+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/s1872-2067(22)64116-0</td><td><a href="../sources/2478ded14505ff8fd53123eb2108b91dbeeeb9c8d2f5076243ef84a4df652651.json">2478ded14505…</a></td><td>2026-12-28T02:12:01+00:00</td></tr><tr><td>streamlearn_source</td><td>10.58830/ozgur.pub1755.c7702</td><td><a href="../sources/2589e0186be2eb067b1e695c94bf3d2b7535cfb08347c84bb1fbe7367f3f6d24.json">2589e0186be2…</a></td><td>2026-12-27T22:58:01+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1002/pssa.70654</td><td><a href="../sources/2759a8ce5c6cb96d7bc0c21a1f175a12692e7e67e1b929287097eab4fca1c488.json">2759a8ce5c6c…</a></td><td>2026-12-28T03:59:05+00:00</td></tr><tr><td>streamlearn_source</td><td>10.29210/020266227</td><td><a href="../sources/2b7505859c582e479733abbcb782cb13e2054f35a5dda388f9d7a6fbd4e35826.json">2b7505859c58…</a></td><td>2026-12-28T06:02:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/gmh.2026.10367.pr10</td><td><a href="../sources/2b95a4e0d0c00a10129dd6876b4416ac3cd3b30ebd0fd9a3dd492e7095acdfc8.json">2b95a4e0d0c0…</a></td><td>2026-12-28T06:02:23+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1093/ijpp/riad065</td><td><a href="../sources/2c00cf6e17703a0192b612dbc9e63b0d06ccfbecc5a1f60544a42e77e4a73e0c.json">2c00cf6e1770…</a></td><td>2026-12-28T03:08:02+00:00</td></tr><tr><td>streamlearn_source</td><td>10.54254/3050-2187/2026.39979</td><td><a href="../sources/2c1835d237ff8cf52419abaf12761ddaa97b624a19aee8cbaeabdf91efc07ff7.json">2c1835d237ff…</a></td><td>2026-12-28T04:00:53+00:00</td></tr><tr><td>streamlearn_source</td><td>10.3390/s19030561</td><td><a href="../sources/2c1aa06a0c58e067f8236268353e8d2f68924e3c57533cefabd6c68be676d447.json">2c1aa06a0c58…</a></td><td>2026-12-27T19:30:23+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.strueco.2019.12.002</td><td><a href="../sources/2c25206ca1aed4f0126aeba50f116791632ea0d1c6d94f90ffa9176354763d82.json">2c25206ca1ae…</a></td><td>2026-12-28T06:02:25+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.cptl.2025.102414</td><td><a href="../sources/2c2daa09ff88e726c4800b41147dc1b7c03094ec603efdd01ac587c243d392e9.json">2c2daa09ff88…</a></td><td>2026-12-28T06:02:24+00:00</td></tr><tr><td>streamlearn_source</td><td>10.23951/2307-6127-2025-6-113-124</td><td><a href="../sources/2d0b0bc2f542f5f45b154af45a1510349fbf8194a1b36da4e74d3b891856c930.json">2d0b0bc2f542…</a></td><td>2026-12-27T06:59:49+00:00</td></tr><tr><td>streamlearn_source</td><td>10.62712/juktisi.v3i1.182</td><td><a href="../sources/2de489c27ae2c7c1bbb4291fe12d5ac3229d3c2810a1a23cbf973a9d6fde7f70.json">2de489c27ae2…</a></td><td>2026-12-27T13:01:41+00:00</td></tr><tr><td>streamlearn_source</td><td>10.32743/unimed.2026.136.7.22996</td><td><a href="../sources/2ff6a9a321834bbb314d929e31318bf47e2bb037e5434638c676d3d281a08984.json">2ff6a9a32183…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.ijheatmasstransfer.2025.127519</td><td><a href="../sources/3083b07fb4c2694aaded402c46822a7176dd3a5d7d97687ce3acacec79b6bca6.json">3083b07fb4c2…</a></td><td>2026-12-27T20:09:29+00:00</td></tr><tr><td>streamlearn_source</td><td>10.31593/ijeat.444089</td><td><a href="../sources/3124b66f96fecefd681455b0a4c44b562ce6c1d1d18c181603490d3cf0b5340d.json">3124b66f96fe…</a></td><td>2026-12-27T06:27:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.reseneeco.2009.05.001</td><td><a href="../sources/32739d91e80dfe771091d0100c733e3ac899bc325ee192eceb78fb8d71645abd.json">32739d91e80d…</a></td><td>2026-12-28T06:02:25+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.jenvman.2023.119718</td><td><a href="../sources/32794f36111f2b1cb14bbe4d1c2339bae84b46d25b6ec7d9a36b5c8e62a79937.json">32794f36111f…</a></td><td>2026-12-27T06:17:43+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1002/adpr.70335</td><td><a href="../sources/337a8915ed88929c73c2ae98576d9cc05d9a42804c7746d32e5d3b4fa7a95ce4.json">337a8915ed88…</a></td><td>2026-12-28T06:02:25+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1002/zaac.201700207</td><td><a href="../sources/33ced1a39d4f9f3abab6feff1b91609b4734da484d01a0526e1a9652953d4384.json">33ced1a39d4f…</a></td><td>2026-12-28T02:13:13+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.ccr.2026.218835</td><td><a href="../sources/34922411e05493e46a1995d2919ef05c900661b0cde662c29ca19150234f5ee7.json">34922411e054…</a></td><td>2026-12-28T06:02:28+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.ccr.2019.213109</td><td><a href="../sources/364b6390a31c670b6402ffd3ebc0bca341b9cce0d408d5fda602e241c4dfea10.json">364b6390a31c…</a></td><td>2026-12-27T11:49:43+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.automatica.2026.113390</td><td><a href="../sources/37f26e77e743fb91c2a78f6359de36c16837e43fa3e9314d8f3febd031f65283.json">37f26e77e743…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.chbr.2026.101557</td><td><a href="../sources/382cb74c43a3446e4adc1693c1a11be79db3a615d383aa3b0b21b9977935cbe1.json">382cb74c43a3…</a></td><td>2026-12-28T02:59:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.ynstr.2026.100874</td><td><a href="../sources/3868085845de019ce26bba5f7918ecb827b244369cb11a0c83976f074116d8b2.json">3868085845de…</a></td><td>2026-12-28T06:02:24+00:00</td></tr><tr><td>streamlearn_source</td><td>10.17758/dirpub20.</td><td><a href="../sources/3b51494c24bf062016a792b1e64a25f19eff2b264ca8bfb50d59abc4194e4535.json">3b51494c24bf…</a></td><td>2026-12-28T06:02:27+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1152/physrev.00006.2012</td><td><a href="../sources/3be5f13116f551835f8e79c7df2897f74b0b26e96c2a7e808414cc17ea7d0527.json">3be5f13116f5…</a></td><td>2026-12-27T06:58:43+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/gmh.2026.10333.pr11</td><td><a href="../sources/3c481b92d5cce3001e096000c21b333942a7c52c73ab40bc9baeffd4034f6f6e.json">3c481b92d5cc…</a></td><td>2026-12-28T06:02:25+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1039/d5nr05395a</td><td><a href="../sources/3ef1308ed9112f0dff01587fe59353c3fbd2994ba594ae0cb1df934e3d82b899.json">3ef1308ed911…</a></td><td>2026-12-28T02:21:06+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1007/s12665-025-12119-1</td><td><a href="../sources/3f766e6edae072c726bd237b6696365f84a6c6b365dcf33a87c63d48927adb98.json">3f766e6edae0…</a></td><td>2026-12-28T02:06:34+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.ajpe.2024.100664</td><td><a href="../sources/4058905aa7dbaa8bbe5fa137e889aeda37d4d24b52dc8ef1eeac0348f5cdf0c8.json">4058905aa7db…</a></td><td>2026-12-28T02:05:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.rser.2011.07.007</td><td><a href="../sources/42198b3b8cac0bddecb66aa3984b531d80d33831fcc2dc2956634f9e69aa57a2.json">42198b3b8cac…</a></td><td>2026-12-28T06:02:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/s1475676526102072.sm001</td><td><a href="../sources/44213b00e247f184b05ba5cebd9828d266bb5cfae777a2f818ff65c3057c6600.json">44213b00e247…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.32743/unimed.2026.131.2.21934</td><td><a href="../sources/448ca5b2265684aae034a3589cf84457d4db3745d62ff3963eb339b0449e6917.json">448ca5b22656…</a></td><td>2026-12-28T06:02:29+00:00</td></tr><tr><td>streamlearn_source</td><td>10.4161/psb.2.6.4639</td><td><a href="../sources/454b4eb5c10d07306d361ae8d3a470a4500873eda73808e9367e6d48ca5458a2.json">454b4eb5c10d…</a></td><td>2026-12-27T10:01:47+00:00</td></tr><tr><td>streamlearn_source</td><td>10.55956/uvxh4625</td><td><a href="../sources/461642fb5771f9262f10300685ad78145c156d55bee323773206dd18aae74170.json">461642fb5771…</a></td><td>2026-12-28T06:02:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.55757/ashlach.v4i02.1655</td><td><a href="../sources/464d50bcaaa3128afdda5aca45ed38c1cbf4eb50cf387017c211ecb1fd6a550d.json">464d50bcaaa3…</a></td><td>2026-12-28T06:02:30+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1039/d3ta01592k</td><td><a href="../sources/46b60a54c4a0baa967e3ccb499265b7dc270db825fc43c9f5eea0fc080e10c04.json">46b60a54c4a0…</a></td><td>2026-12-28T02:13:57+00:00</td></tr><tr><td>streamlearn_source</td><td>10.3389/fdmed.2026.2045523.s001</td><td><a href="../sources/47648e9f32404f341c859a09b1538a8d1c8f15d44469dd0c688259cb507f36e1.json">47648e9f3240…</a></td><td>2026-12-28T06:02:24+00:00</td></tr><tr><td>streamlearn_source</td><td>10.35723/ajie.v8i4.90</td><td><a href="../sources/476a5dabc87249f13438603832a05c45f945d5ce2e1fa065cba99a23deb8897c.json">476a5dabc872…</a></td><td>2026-12-28T01:30:36+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/s0031182026102819.sm001</td><td><a href="../sources/47f92b064984239007a24965b3095450df85d3384b3582046c2195207da584c9.json">47f92b064984…</a></td><td>2026-12-28T02:59:31+00:00</td></tr><tr><td>streamlearn_source</td><td>10.3389/fenvs.2023.1256052</td><td><a href="../sources/481966d1f2a8e477c85dbbb04f10b0562d41b60e0c485d253413a213730ee111.json">481966d1f2a8…</a></td><td>2026-12-27T01:35:52+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1017/hpl.2026.10216</td><td><a href="../sources/481d64b437c928fa8448e45ae22d1c3c65040977cc4b4209e206393dbf309fdf.json">481d64b437c9…</a></td><td>2026-12-28T06:02:26+00:00</td></tr><tr><td>streamlearn_source</td><td>10.1016/j.epsl.2026.120517</td><td><a href="../sources/4963777fb0e7dd34d686520c367a9cc8070a71aeacf201b1c249e3c6f67bf7a1.json">4963777fb0e7…</a></td><td>2026-12-28T06:02:30+00:00</td></tr></table><p><a href="../provenance/index.html">Browse complete paged source metadata</a></p></details><details class="card"><summary>About this view</summary><section class="copy-module" aria-label="overview context"><article class="copy-section"><h3>What this shows</h3><p>The compact system readout: corpus counts, drift, central entities, recent jobs, and the long-horizon view modules that explain how the corpus is changing.</p></article><article class="copy-section"><h3>Method</h3><p>A cached overview payload is rebuilt after collection and maintenance. The page reads bounded counts, top drift rows, top central entities, and recent run status so the entry point does not scan every long-horizon table at request time.</p></article><article class="copy-section"><h3>How to read it</h3><p>Start here, then move into the module that answers the next question: source change, entity movement, rule maturity, storage pressure, or anomaly timing.</p></article><article class="copy-section"><h3>Why this matters</h3><p>A stable overview prevents the dashboard from becoming a set of disconnected charts. It should tell what changed before asking anyone to decode details.</p></article><article class="copy-section"><h3>Long horizon value</h3><p>Over years, the overview becomes a daily memory of what emerged, persisted, bridged fields, or stalled.</p></article></section></details><p><a href="../state/latest.json">Inspect epoch data</a></p></div></div></main><footer class="product-footer">© Deviant Data 2026</footer><script src="../static/sl.js" defer></script><script src="../static/dashboard.js" defer></script></body></html>
